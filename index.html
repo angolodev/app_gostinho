@@ -3,16 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Gerador de Cobrança Pix</title>
+  <title>Sistema Unificado - Gostinho de Minas RN</title>
   <link rel="stylesheet" href="estilo.css">
+  <script src="https://cloudflare.com"></script>
 </head>
 <body>
 
 <div class="container">
-  <div class="controls">
-    <h2>Dados da Cobrança</h2>
+  <!-- PAINEL DE CONTROLE (NÃO SAI NA IMPRESSÃO/PDF) -->
+  <div class="controls no-print">
+    <h2>Gostinho de Minas RN - Pedido & Cobrança</h2>
 
-    <!-- Importação e Busca de Clientes -->
+    <!-- 1. Importação CSV -->
     <div class="csv-box">
       <div class="group">
         <label>1. Carregar Planilha de Clientes (.CSV)</label>
@@ -20,179 +22,197 @@
       </div>
       <div class="group">
         <label>2. Buscar Cliente por Nome</label>
-        <input type="text" id="clientSearch" placeholder="Digite parte do nome para filtrar..." oninput="filtrarClientes()">
+        <input type="text" id="clientSearch" placeholder="Digite parte do nome..." oninput="filtrarClientes()">
       </div>
       <div class="group" style="margin-bottom:0;">
-        <label>3. Selecionar Cliente Cadastrado</label>
+        <label>3. Selecionar Cliente</label>
         <select id="clientSelect" onchange="selecionarCliente()">
-          <option value="">-- Carregue o arquivo CSV acima --</option>
+          <option value="">-- Selecione ou digite manualmente abaixo --</option>
         </select>
       </div>
     </div>
 
-    <div class="group">
-      <label>Trocar Logotipo (Padrão: logo_gostinho.jpeg)</label>
-      <input type="file" id="logoInput" accept="image/*">
-    </div>
-
-    <div class="group">
-      <label>Sua Chave Pix</label>
-      <input type="text" id="pixKey" placeholder="Ex: 84994511294">
-    </div>
-
+    <!-- 2. Dados do Cliente -->
+    <h3>Dados do Cliente</h3>
     <div class="row">
       <div class="group">
-        <label>Seu Nome / Empresa</label>
-        <input type="text" id="merchantName" placeholder="Ex: Gostinho de Minas">
+        <label>Nome / Razão Social</label>
+        <input type="text" id="cliNome" oninput="atualizarDocumentos()">
       </div>
       <div class="group">
-        <label>Sua Cidade</label>
-        <input type="text" id="merchantCity" value="Parnamirim">
+        <label>CPF / CNPJ</label>
+        <input type="text" id="cliDoc" oninput="atualizarDocumentos()">
+      </div>
+    </div>
+    <div class="row">
+      <div class="group">
+        <label>Telefone / WhatsApp</label>
+        <input type="text" id="cliTel" oninput="atualizarDocumentos()">
+      </div>
+      <div class="group">
+        <label>Endereço Completo</label>
+        <input type="text" id="cliEnd" oninput="atualizarDocumentos()">
       </div>
     </div>
 
-    <div class="group">
-      <label>Seu CPF ou CNPJ (Opcional)</label>
-      <input type="text" id="merchantDoc" placeholder="000.000.000-00">
+    <!-- 3. Itens do Pedido -->
+    <h3>Itens do Pedido (Opcional se for só Cobrança)</h3>
+    <div class="item-adder">
+      <input type="text" id="itemDesc" placeholder="Produto (ex: Pão de Queijo Tradicional 1kg)">
+      <input type="number" id="itemQtd" placeholder="Qtd" value="1" min="1">
+      <input type="number" id="itemPreco" placeholder="Valor Unit. (R$)" step="0.01">
+      <button type="button" class="btn-add" onclick="adicionarItem()">+ Adicionar</button>
     </div>
+    <ul id="listaItensControl" class="lista-itens-ctrl"></ul>
 
-    <hr style="border: 0; border-top: 1px solid #ddd; margin: 15px 0;">
+    <!-- 4. Dados da Cobrança Pix -->
+    <h3>Dados da Cobrança Pix</h3>
+    <div class="group">
+      <label>Colar Código Pix Copia e Cola (Extrai o valor automaticamente)</label>
+      <textarea id="pixCopiaCola" rows="2" placeholder="Cole aqui o código Pix gerado no app do banco..." oninput="processarPix()"></textarea>
+    </div>
 
     <div class="row">
       <div class="group">
         <label>Valor da Cobrança (R$)</label>
-        <input type="number" id="amount" step="0.01" placeholder="0.00">
+        <input type="number" id="valorCobranca" step="0.01" placeholder="0.00" oninput="atualizarDocumentos()">
       </div>
       <div class="group">
-        <label>Data de Vencimento</label>
-        <input type="date" id="dueDate">
-      </div>
-    </div>
-
-    <div class="row">
-      <div class="group">
-        <label>Nome do Cliente (Pagador)</label>
-        <input type="text" id="payerName" placeholder="Nome do Cliente">
-      </div>
-      <div class="group">
-        <label>CPF / CNPJ do Cliente</label>
-        <input type="text" id="payerDoc" placeholder="Opcional">
+        <label>Vencimento</label>
+        <input type="date" id="dataVencimento" onchange="atualizarDocumentos()">
       </div>
     </div>
 
     <div class="group">
-      <label>Endereço do Cliente</label>
-      <input type="text" id="payerAddress" placeholder="Rua, Número, Bairro - Cidade/UF">
+      <label>Observações do Pedido / Cobrança</label>
+      <input type="text" id="obsGeral" placeholder="Ex: Entregar pela manhã / Pagamento via Pix" oninput="atualizarDocumentos()">
     </div>
 
-    <div class="group">
-      <label>Descrição / Referência do Pedido</label>
-      <textarea id="description" rows="2" placeholder="Ex: Pedido pão de queijo"></textarea>
+    <!-- 5. Botões de Ação -->
+    <div class="action-buttons">
+      <button type="button" class="btn-pedido" onclick="gerarSaida('pedido')">📄 Gerar Só Pedido</button>
+      <button type="button" class="btn-boleto" onclick="gerarSaida('boleto')">💲 Gerar Só Boleto Pix</button>
+      <button type="button" class="btn-ambos" onclick="gerarSaida('ambos')">📑 Gerar Pedido + Boleto</button>
     </div>
-
-    <hr style="border: 0; border-top: 1px solid #ddd; margin: 15px 0;">
-
-    <div class="group">
-      <label>Cole o Pix Copia e Cola do App do Banco (Gera o QR Code)</label>
-      <textarea id="bankPixCode" class="mono" rows="3" placeholder="Cole aqui o código 000201... gerado no app do seu banco"></textarea>
-    </div>
-
-    <div class="group">
-      <label>Ou envie a imagem do QR Code do Banco (Opcional)</label>
-      <input type="file" id="qrFileInput" accept="image/*">
-    </div>
-
-    <button type="button" class="btn-print" onclick="window.print()">Imprimir / Salvar em PDF</button>
-    <button type="button" class="btn-clear" onclick="limparCliente()">Limpar dados do cliente atual</button>
   </div>
 
-  <!-- Visualização do Boleto -->
+  <!-- ÁREA DE VISUALIZAÇÃO / IMPRESSÃO PDF -->
   <div class="preview-area">
-    <div class="boleto">
-      <div class="header-boleto">
-        <div class="header-left">
-          <img id="logoPreview" src="logo_gostinho.jpeg" class="logo-box" alt="Logo" onerror="this.style.display='none'">
-          <div class="bank-name">COBRANÇA PIX</div>
-          <div class="pix-badge">PIX</div>
+    
+    <!-- DOCUMENTO 1: PEDIDO -->
+    <div id="docPedido" class="folha">
+      <div class="doc-header">
+        <img src="logo_gostinho.jpeg" alt="Logo" class="doc-logo" onerror="this.style.display='none'">
+        <div class="empresa-info">
+          <strong>Gostinho de Minas RN</strong><br>
+          CNPJ: 39.976.611/0005-39<br>
+          R. Maria Dolores Costa, 415 - Nova Parnamirim, Parnamirim/RN - CEP 59150-510<br>
+          Tel: (84) 98810-5597 | gostinhodeminasrn@gmail.com
         </div>
-        <div class="doc-title">Fatura para Pagamento Instantâneo</div>
-      </div>
-
-      <div class="grid-row">
-        <div class="cell w-75">
-          <span class="cell-label">Local de Pagamento</span>
-          <span class="cell-value">PAGÁVEL EM QUALQUER APLICATIVO DE BANCO OU CARTEIRA DIGITAL VIA PIX</span>
-        </div>
-        <div class="cell w-25 bg-gray text-right">
-          <span class="cell-label">Vencimento</span>
-          <span class="cell-value" id="viewDueDate">--/--/----</span>
+        <div class="doc-titulo">
+          PEDIDO DE VENDA<br>
+          <span id="pedData"></span>
         </div>
       </div>
 
-      <div class="grid-row">
-        <div class="cell w-75">
-          <span class="cell-label">Beneficiário (Recebedor)</span>
-          <span class="cell-value" id="viewMerchant">Nome do Recebedor</span>
-        </div>
-        <div class="cell w-25 text-right">
-          <span class="cell-label">CPF / CNPJ Beneficiário</span>
-          <span class="cell-value" id="viewMerchantDoc">-</span>
-        </div>
+      <div class="box-cliente">
+        <strong>Cliente:</strong> <span id="outPedNome">-</span> &nbsp;|&nbsp; <strong>CPF/CNPJ:</strong> <span id="outPedDoc">-</span><br>
+        <strong>Telefone:</strong> <span id="outPedTel">-</span> &nbsp;|&nbsp; <strong>Endereço:</strong> <span id="outPedEnd">-</span>
       </div>
 
-      <div class="grid-row">
-        <div class="cell w-25">
-          <span class="cell-label">Data de Emissão</span>
-          <span class="cell-value" id="viewIssueDate"></span>
-        </div>
-        <div class="cell w-25">
-          <span class="cell-label">Espécie Doc.</span>
-          <span class="cell-value">FATURA PIX</span>
-        </div>
-        <div class="cell w-25">
-          <span class="cell-label">Chave Pix</span>
-          <span class="cell-value" id="viewPixKey">-</span>
-        </div>
-        <div class="cell w-25 bg-gray text-right">
-          <span class="cell-label">(=) Valor do Documento</span>
-          <span class="cell-value" id="viewAmount">R$ 0,00</span>
-        </div>
-      </div>
+      <table class="tabela-itens">
+        <thead>
+          <tr>
+            <th>Produto / Descrição</th>
+            <th style="width: 60px; text-align: center;">Qtd</th>
+            <th style="width: 100px; text-align: right;">Unit. (R$)</th>
+            <th style="width: 110px; text-align: right;">Subtotal (R$)</th>
+          </tr>
+        </thead>
+        <tbody id="outPedItens">
+          <tr><td colspan="4" style="text-align:center; color:#777;">Nenhum item adicionado</td></tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="3" style="text-align: right;"><strong>TOTAL DO PEDIDO:</strong></td>
+            <td style="text-align: right;"><strong id="outPedTotal">R$ 0,00</strong></td>
+          </tr>
+        </tfoot>
+      </table>
 
-      <div class="pix-section">
-        <div class="instructions">
-          <strong>Instruções / Demonstrativo:</strong>
-          <div id="viewDescription" style="margin-bottom: 10px;">Pagamento referente a produtos/serviços.</div>
-          <div style="font-size: 11px; color: #333;">
-            • Abra o aplicativo do seu banco e acesse a área <b>Pix</b>.<br>
-            • Escolha <b>Ler QR Code</b> e aponte a câmera para o código ao lado, ou utilize a opção <b>Pix Copia e Cola</b> abaixo.<br>
-            • Confira os dados do recebedor antes de confirmar o pagamento.
-          </div>
-        </div>
-        <div class="qr-wrapper">
-          <img id="qrImage" class="qr-img" alt="QR Code Pix" style="display:none;">
-          <div id="qrPlaceholder" style="font-size: 11px; color: #777; padding: 45px 5px;">Cole o código Pix do banco...</div>
-          <div class="qr-caption">Pague com QR Code Pix</div>
-        </div>
-      </div>
-
-      <div class="copia-cola-box">
-        <span class="cell-label">Pix Copia e Cola (Copie o código abaixo e cole no aplicativo do seu banco)</span>
-        <div class="copia-cola-code" id="viewPayload">Cole o código Pix Copia e Cola do seu banco no formulário...</div>
-      </div>
-
-      <div class="pagador-box">
-        <span class="cell-label">Pagador (Cliente)</span>
-        <div><strong id="viewPayerName">Nome do Cliente</strong><span id="viewPayerDoc"></span></div>
-        <div id="viewPayerAddress" style="color: #444; margin-top: 2px;"></div>
+      <div class="box-obs">
+        <strong>Observações:</strong> <span id="outPedObs">-</span>
       </div>
     </div>
+
+    <!-- QUEBRA DE PÁGINA QUANDO GERAR AMBOS -->
+    <div id="quebraPagina" class="page-break"></div>
+
+    <!-- DOCUMENTO 2: BOLETO PIX -->
+    <div id="docBoleto" class="folha">
+      <div class="boleto-header">
+        <div class="boleto-banco">
+          <img src="logo_gostinho.jpeg" alt="Logo" class="boleto-logo" onerror="this.style.display='none'">
+          <strong>Gostinho de Minas RN</strong>
+        </div>
+        <div class="boleto-codigo-topo">COBRANÇA PIX</div>
+      </div>
+
+      <table class="boleto-grid">
+        <tr>
+          <td colspan="3">
+            <span class="lbl">Local de Pagamento</span>
+            PAGÁVEL VIA PIX EM QUALQUER BANCO OU APLICATIVO ATÉ O VENCIMENTO
+          </td>
+          <td class="destaque">
+            <span class="lbl">Vencimento</span>
+            <strong id="outBolVenc">--/--/----</strong>
+          </td>
+        </tr>
+        <tr>
+          <td colspan="3">
+            <span class="lbl">Beneficiário</span>
+            Gostinho de Minas RN - CNPJ: 39.976.611/0005-39
+          </td>
+          <td>
+            <span class="lbl">Data do Documento</span>
+            <span id="outBolDataDoc"></span>
+          </td>
+        </tr>
+        <tr>
+          <td colspan="3">
+            <span class="lbl">Pagador</span>
+            <strong id="outBolNome">-</strong> - CPF/CNPJ: <span id="outBolDoc">-</span><br>
+            <small id="outBolEnd">-</small>
+          </td>
+          <td class="destaque">
+            <span class="lbl">(=) Valor do Documento</span>
+            <strong id="outBolValor">R$ 0,00</strong>
+          </td>
+        </tr>
+        <tr>
+          <td colspan="4">
+            <span class="lbl">Instruções / Referência</span>
+            <span id="outBolObs">Referente a fornecimento de produtos Gostinho de Minas RN.</span>
+          </td>
+        </tr>
+      </table>
+
+      <div class="pix-box">
+        <div class="pix-qr">
+          <canvas id="qrCanvas"></canvas>
+          <small>Escaneie o QR Code</small>
+        </div>
+        <div class="pix-texto">
+          <strong>Pix Copia e Cola:</strong>
+          <div id="outBolPixCodigo" class="codigo-copia">Aguardando código Pix...</div>
+        </div>
+      </div>
+    </div>
+
   </div>
 </div>
 
 <script src="script.js"></script>
 </body>
 </html>
-
-
-

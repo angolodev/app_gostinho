@@ -1,225 +1,228 @@
-const hoje = new Date();
-document.getElementById('viewIssueDate').textContent = hoje.toLocaleDateString('pt-BR');
-document.getElementById('dueDate').valueAsDate = hoje;
+let clientes = [];
+let itensPedido = [];
 
-let listaClientes = [];
-let qrImagemManual = false;
+// Inicializa datas padrão (Hoje e Vencimento + 3 dias)
+window.onload = function() {
+  const hoje = new Date();
+  const venc = new Date();
+  venc.setDate(hoje.getDate() + 3);
 
-function normalizarTexto(txt) {
-  return (txt || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-}
+  document.getElementById('pedData').innerText = hoje.toLocaleDateString('pt-BR');
+  document.getElementById('outBolDataDoc').innerText = hoje.toLocaleDateString('pt-BR');
+  document.getElementById('dataVencimento').value = venc.toISOString().split('T')[0];
+  atualizarDocumentos();
+};
 
-// 1. Leitura e Filtro da Planilha CSV de Clientes
-document.getElementById('csvInput').addEventListener('change', function(event) {
-  const file = event.target.files[0];
+// 1. Leitura do CSV de Clientes
+document.getElementById('csvInput').addEventListener('change', function(e) {
+  const file = e.target.files[0];
   if (!file) return;
 
   const reader = new FileReader();
-  reader.onload = function(e) {
-    const texto = e.target.result;
-    processarCSV(texto);
-    try { localStorage.setItem('clientesCSV', texto); } catch (err) {}
+  reader.onload = function(event) {
+    const linhas = event.target.result.split(/\r?\n/);
+    clientes = [];
+    for (let i = 1; i < linhas.length; i++) {
+      if (!linhas[i].trim()) continue;
+      const sep = linhas[i].includes(';') ? ';' : ',';
+      const cols = linhas[i].split(sep).map(c => c.replace(/^"|"$/g, '').trim());
+      if (cols[0]) {
+        clientes.push({
+          nome: cols[0] || '',
+          doc: cols[1] || '',
+          end: cols[2] || '',
+          tel: cols[3] || ''
+        });
+      }
+    }
+    popularSelectClientes(clientes);
   };
   reader.readAsText(file, 'UTF-8');
 });
 
-function renderizarOpcoesClientes(filtro = "") {
+function popularSelectClientes(lista) {
   const select = document.getElementById('clientSelect');
-  const termo = normalizarTexto(filtro.trim());
   select.innerHTML = '<option value="">-- Selecione um cliente --</option>';
-
-  listaClientes.forEach((cliente, index) => {
-    const nomeNorm = normalizarTexto(cliente.nome);
-    const docNorm = normalizarTexto(cliente.doc);
-    if (!termo || nomeNorm.includes(termo) || docNorm.includes(termo)) {
-      const opt = document.createElement('option');
-      opt.value = index;
-      opt.textContent = cliente.doc ? `${cliente.nome} (${cliente.doc})` : cliente.nome;
-      select.appendChild(opt);
-    }
+  lista.forEach((cli, index) => {
+    const opt = document.createElement('option');
+    opt.value = index;
+    opt.textContent = cli.nome + (cli.doc ? ` (${cli.doc})` : '');
+    select.appendChild(opt);
   });
 }
 
 function filtrarClientes() {
-  const termo = document.getElementById('clientSearch').value;
-  renderizarOpcoesClientes(termo);
-}
-
-function processarCSV(texto) {
-  const linhas = texto.split(/\r?\n/).filter(l => l.trim() !== "");
-  if (linhas.length < 2) return;
-
-  const separador = linhas[0].includes(';') ? ';' : ',';
-  const cabecalho = linhas[0].split(separador).map(c =>
-    normalizarTexto(c.trim().replace(/^"|"$/g, ''))
-  );
-
-  const idxNome = cabecalho.findIndex(c => c === 'cliente' || c.includes('nome'));
-  const idxDoc = cabecalho.findIndex(c => c === 'cpf/cnpj' || c.includes('cpf') || c.includes('cnpj'));
-  const idxEnd = cabecalho.findIndex(c => c === 'endereco' || c.includes('end'));
-  const idxSit = cabecalho.findIndex(c => c === 'situacao');
-
-  listaClientes = [];
-
-  for (let i = 1; i < linhas.length; i++) {
-    const cols = linhas[i].split(separador).map(c => c.trim().replace(/^"|"$/g, ''));
-    const nome = idxNome >= 0 ? cols[idxNome] : "";
-    const doc = idxDoc >= 0 ? cols[idxDoc] : "";
-    const end = idxEnd >= 0 ? cols[idxEnd] : "";
-    const situacao = idxSit >= 0 ? cols[idxSit].toLowerCase() : "ativo";
-
-    if (nome && !situacao.includes('inativ')) {
-      listaClientes.push({ nome, doc, end });
-    }
-  }
-
-  listaClientes.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
-  renderizarOpcoesClientes();
+  const termo = document.getElementById('clientSearch').value.toLowerCase();
+  const filtrados = clientes.filter(c => c.nome.toLowerCase().includes(termo));
+  popularSelectClientes(filtrados);
 }
 
 function selecionarCliente() {
-  const idx = document.getElementById('clientSelect').value;
-  if (idx === "") return;
-  const cliente = listaClientes[idx];
-  document.getElementById('payerName').value = cliente.nome || "";
-  document.getElementById('payerDoc').value = cliente.doc || "";
-  document.getElementById('payerAddress').value = cliente.end || "";
-  atualizar();
+  const select = document.getElementById('clientSelect');
+  const nomeSelecionado = select.options[select.selectedIndex]?.text.split(' (')[0];
+  const cli = clientes.find(c => c.nome === nomeSelecionado);
+  if (!cli) return;
+
+  document.getElementById('cliNome').value = cli.nome;
+  document.getElementById('cliDoc').value = cli.doc;
+  document.getElementById('cliEnd').value = cli.end;
+  document.getElementById('cliTel').value = cli.tel;
+  atualizarDocumentos();
 }
 
-// 2. Upload de Logotipo
-document.getElementById('logoInput').addEventListener('change', function(event) {
-  const file = event.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = function(e) {
-    const img = document.getElementById('logoPreview');
-    img.src = e.target.result;
-    img.style.display = 'block';
-    try { localStorage.setItem('logoData', e.target.result); } catch (err) {}
-  };
-  reader.readAsDataURL(file);
-});
+// 2. Gerenciamento de Itens do Pedido
+function adicionarItem() {
+  const desc = document.getElementById('itemDesc').value.trim();
+  const qtd = parseFloat(document.getElementById('itemQtd').value) || 0;
+  const preco = parseFloat(document.getElementById('itemPreco').value) || 0;
 
-// 3. Upload de Imagem do QR Code do Banco (opcional)
-document.getElementById('qrFileInput').addEventListener('change', function(event) {
-  const file = event.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = function(e) {
-    const qrImg = document.getElementById('qrImage');
-    qrImg.src = e.target.result;
-    qrImg.style.display = 'block';
-    document.getElementById('qrPlaceholder').style.display = 'none';
-    qrImagemManual = true;
-  };
-  reader.readAsDataURL(file);
-});
+  if (!desc || qtd <= 0 || preco <= 0) {
+    alert('Preencha descrição, quantidade e valor unitário.');
+    return;
+  }
 
-// 4. Atualização do Código Pix do Banco e QR Code
-document.getElementById('bankPixCode').addEventListener('input', function() {
-  qrImagemManual = false;
-  atualizarPixBanco();
-});
+  itensPedido.push({ desc, qtd, preco, subtotal: qtd * preco });
+  document.getElementById('itemDesc').value = '';
+  document.getElementById('itemQtd').value = '1';
+  document.getElementById('itemPreco').value = '';
 
-function atualizarPixBanco() {
-  const codigo = document.getElementById('bankPixCode').value.trim();
-  const qrImg = document.getElementById('qrImage');
-  const qrPlaceholder = document.getElementById('qrPlaceholder');
+  renderizarItens();
+}
 
+function removerItem(index) {
+  itensPedido.splice(index, 1);
+  renderizarItens();
+}
+
+function renderizarItens() {
+  const ul = document.getElementById('listaItensControl');
+  const tbody = document.getElementById('outPedItens');
+  ul.innerHTML = '';
+  tbody.innerHTML = '';
+
+  let total = 0;
+
+  if (itensPedido.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#777;">Nenhum item adicionado</td></tr>';
+  } else {
+    itensPedido.forEach((item, idx) => {
+      total += item.subtotal;
+
+      // Lista no painel de controle
+      const li = document.createElement('li');
+      li.innerHTML = `<span>${item.qtd}x ${item.desc} - <strong>R$ ${item.subtotal.toFixed(2).replace('.', ',')}</strong></span>
+                      <button type="button" class="btn-rem" onclick="removerItem(${idx})">X</button>`;
+      ul.appendChild(li);
+
+      // Tabela no documento de Pedido
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${item.desc}</td>
+                      <td style="text-align:center;">${item.qtd}</td>
+                      <td style="text-align:right;">${item.preco.toFixed(2).replace('.', ',')}</td>
+                      <td style="text-align:right;">${item.subtotal.toFixed(2).replace('.', ',')}</td>`;
+      tbody.appendChild(tr);
+    });
+  }
+
+  document.getElementById('outPedTotal').innerText = formatarMoeda(total);
+
+  // Atualiza automaticamente o valor da cobrança se não houver um Pix com valor fixo colado
+  if (total > 0) {
+    document.getElementById('valorCobranca').value = total.toFixed(2);
+  }
+  atualizarDocumentos();
+}
+
+// 3. Extração Automática do Valor do Código Pix (Padrão EMV BR Code)
+function extrairValorPix(payload) {
+  let i = 0;
+  while (i < payload.length - 4) {
+    const id = payload.substring(i, i + 2);
+    const len = parseInt(payload.substring(i + 2, i + 4), 10);
+    if (isNaN(len)) break;
+    const val = payload.substring(i + 4, i + 4 + len);
+    if (id === '54') {
+      return parseFloat(val);
+    }
+    i += 4 + len;
+  }
+  return null;
+}
+
+function processarPix() {
+  const codigo = document.getElementById('pixCopiaCola').value.trim();
   if (codigo) {
-    document.getElementById('viewPayload').textContent = codigo;
-    if (!qrImagemManual) {
-      const proto = String.fromCharCode(104, 116, 116, 112, 115, 58, 47, 47);
-      const host = "api." + "qrserver." + "com";
-      const path = "/v1/" + "create-qr-code/?size=160x160&data=";
-      qrImg.src = proto + host + path + encodeURIComponent(codigo);
-      qrImg.style.display = 'block';
-      qrPlaceholder.style.display = 'none';
-    }
-  } else {
-    document.getElementById('viewPayload').textContent = "Cole o código Pix Copia e Cola do seu banco no formulário...";
-    if (!qrImagemManual) {
-      qrImg.style.display = 'none';
-      qrPlaceholder.style.display = 'block';
+    const valorExtraido = extrairValorPix(codigo);
+    if (valorExtraido !== null && !isNaN(valorExtraido)) {
+      document.getElementById('valorCobranca').value = valorExtraido.toFixed(2);
     }
   }
+  atualizarDocumentos();
 }
 
+// 4. Atualização Visual dos Documentos e QR Code
+function formatarMoeda(valor) {
+  return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
 
-// 5. Atualização Geral dos Campos
-function atualizar() {
-  const pixKey = document.getElementById('pixKey').value;
-  const merchantName = document.getElementById('merchantName').value;
-  const merchantCity = document.getElementById('merchantCity').value;
-  const merchantDoc = document.getElementById('merchantDoc').value;
-  const amount = document.getElementById('amount').value;
-  const dueDate = document.getElementById('dueDate').value;
-  const payerName = document.getElementById('payerName').value;
-  const payerDoc = document.getElementById('payerDoc').value;
-  const payerAddress = document.getElementById('payerAddress').value;
-  const description = document.getElementById('description').value;
+function atualizarDocumentos() {
+  const nome = document.getElementById('cliNome').value || '-';
+  const doc = document.getElementById('cliDoc').value || '-';
+  const tel = document.getElementById('cliTel').value || '-';
+  const end = document.getElementById('cliEnd').value || '-';
+  const obs = document.getElementById('obsGeral').value || '-';
+  const valor = parseFloat(document.getElementById('valorCobranca').value) || 0;
+  const vencInput = document.getElementById('dataVencimento').value;
+  const pixCodigo = document.getElementById('pixCopiaCola').value.trim();
 
-  try {
-    localStorage.setItem('pixKey', pixKey);
-    localStorage.setItem('merchantName', merchantName);
-    localStorage.setItem('merchantCity', merchantCity);
-    localStorage.setItem('merchantDoc', merchantDoc);
-  } catch (err) {}
+  // Preenche Pedido
+  document.getElementById('outPedNome').innerText = nome;
+  document.getElementById('outPedDoc').innerText = doc;
+  document.getElementById('outPedTel').innerText = tel;
+  document.getElementById('outPedEnd').innerText = end;
+  document.getElementById('outPedObs').innerText = obs;
 
-  document.getElementById('viewMerchant').textContent = merchantName || "Nome do Recebedor";
-  document.getElementById('viewMerchantDoc').textContent = merchantDoc || "-";
-  document.getElementById('viewPixKey').textContent = pixKey || "-";
+  // Preenche Boleto
+  document.getElementById('outBolNome').innerText = nome;
+  document.getElementById('outBolDoc').innerText = doc;
+  document.getElementById('outBolEnd').innerText = end;
+  document.getElementById('outBolValor').innerText = formatarMoeda(valor);
+  if (obs !== '-') document.getElementById('outBolObs').innerText = obs;
 
-  if (dueDate) {
-    const partes = dueDate.split('-');
-    document.getElementById('viewDueDate').textContent = `${partes[2]}/${partes[1]}/${partes[0]}`;
-  } else {
-    document.getElementById('viewDueDate').textContent = "--/--/----";
+  if (vencInput) {
+    const partes = vencInput.split('-');
+    document.getElementById('outBolVenc').innerText = `${partes[2]}/${partes[1]}/${partes[0]}`;
   }
 
-  const valorNum = parseFloat(amount);
-  document.getElementById('viewAmount').textContent = !isNaN(valorNum)
-    ? valorNum.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-    : "R$ 0,00";
-
-  document.getElementById('viewPayerName').textContent = payerName || "Nome do Cliente";
-  document.getElementById('viewPayerDoc').textContent = payerDoc ? ` - CPF/CNPJ: ${payerDoc}` : "";
-  document.getElementById('viewPayerAddress').textContent = payerAddress || "";
-  document.getElementById('viewDescription').textContent = description || "Pagamento referente a produtos/serviços.";
-}
-
-function limparCliente() {
-  document.getElementById('clientSearch').value = "";
-  renderizarOpcoesClientes();
-  document.getElementById('clientSelect').value = "";
-  document.getElementById('amount').value = "";
-  document.getElementById('payerName').value = "";
-  document.getElementById('payerDoc').value = "";
-  document.getElementById('payerAddress').value = "";
-  document.getElementById('description').value = "";
-  document.getElementById('bankPixCode').value = "";
-  document.getElementById('qrFileInput').value = "";
-  qrImagemManual = false;
-  atualizar();
-  atualizarPixBanco();
-}
-
-document.querySelectorAll('.controls input, .controls textarea').forEach(el => {
-  if (el.type !== 'file' && el.id !== 'bankPixCode' && el.id !== 'clientSearch') {
-    el.addEventListener('input', atualizar);
+  // Gera QR Code Pix
+  document.getElementById('outBolPixCodigo').innerText = pixCodigo || 'Aguardando código Pix...';
+  if (pixCodigo) {
+    new QRious({
+      element: document.getElementById('qrCanvas'),
+      value: pixCodigo,
+      size: 135,
+      level: 'M'
+    });
   }
-});
+}
 
-// Carrega dados e planilha CSV salvos anteriormente
-try {
-  if (localStorage.getItem('pixKey')) document.getElementById('pixKey').value = localStorage.getItem('pixKey');
-  if (localStorage.getItem('merchantName')) document.getElementById('merchantName').value = localStorage.getItem('merchantName');
-  if (localStorage.getItem('merchantCity')) document.getElementById('merchantCity').value = localStorage.getItem('merchantCity');
-  if (localStorage.getItem('merchantDoc')) document.getElementById('merchantDoc').value = localStorage.getItem('merchantDoc');
-  if (localStorage.getItem('logoData')) document.getElementById('logoPreview').src = localStorage.getItem('logoData');
-  if (localStorage.getItem('clientesCSV')) processarCSV(localStorage.getItem('clientesCSV'));
-} catch (err) {}
+// 5. Controle de Impressão / Geração de PDF
+function gerarSaida(tipo) {
+  const docPedido = document.getElementById('docPedido');
+  const docBoleto = document.getElementById('docBoleto');
+  const quebra = document.getElementById('quebraPagina');
 
-atualizar();
-atualizarPixBanco();
+  docPedido.classList.remove('oculto-impressao');
+  docBoleto.classList.remove('oculto-impressao');
+  quebra.classList.remove('oculto-impressao');
+
+  if (tipo === 'pedido') {
+    docBoleto.classList.add('oculto-impressao');
+    quebra.classList.add('oculto-impressao');
+  } else if (tipo === 'boleto') {
+    docPedido.classList.add('oculto-impressao');
+    quebra.classList.add('oculto-impressao');
+  }
+
+  window.print();
+}

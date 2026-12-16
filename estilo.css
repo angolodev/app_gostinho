@@ -1,60 +1,72 @@
-* { box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; }
-body { background: #f0f2f5; margin: 0; padding: 20px; color: #111; }
-.container { max-width: 1180px; margin: 0 auto; display: flex; gap: 20px; flex-wrap: wrap; }
+* { box-sizing: border-box; font-family: Arial, sans-serif; }
+body { margin: 0; padding: 15px; background: #f0f2f5; color: #222; }
+.container { max-width: 900px; margin: 0 auto; }
 
-.controls { flex: 1; min-width: 340px; background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
-.controls h2 { margin-top: 0; font-size: 18px; color: #005a4e; border-bottom: 2px solid #00a88f; padding-bottom: 8px; }
+/* Painel de Controles */
+.controls { background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-bottom: 20px; }
+h2 { margin-top: 0; color: #8b2635; border-bottom: 2px solid #8b2635; padding-bottom: 8px; font-size: 1.3rem; }
+h3 { margin: 18px 0 8px; font-size: 1rem; color: #444; border-left: 4px solid #8b2635; padding-left: 8px; }
+
+.csv-box { background: #f8f9fa; padding: 12px; border-radius: 6px; border: 1px solid #ddd; margin-bottom: 15px; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; }
+.row .group { flex: 1; min-width: 200px; }
 .group { margin-bottom: 12px; }
-.group label { display: block; font-size: 12px; font-weight: bold; margin-bottom: 4px; color: #333; }
-.group input, .group textarea { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; }
-.group textarea.mono { font-family: monospace; font-size: 11px; background: #f8f9fa; }
-.row { display: flex; gap: 10px; }
-.row .group { flex: 1; }
-.btn-print { width: 100%; padding: 12px; background: #008069; color: #fff; border: none; border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 10px; }
-.btn-print:hover { background: #006653; }
-.btn-clear { width: 100%; padding: 8px; background: #e9edef; color: #333; border: 1px solid #ccc; border-radius: 6px; font-size: 13px; cursor: pointer; margin-top: 8px; }
+label { display: block; font-size: 0.85rem; font-weight: bold; margin-bottom: 4px; color: #333; }
+input, select, textarea { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px; font-size: 0.95rem; }
 
-.preview-area { flex: 1.4; min-width: 650px; background: #fff; padding: 30px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
-.boleto { border: 2px solid #000; width: 100%; background: #fff; }
+/* Adicionador de Itens */
+.item-adder { display: flex; gap: 8px; flex-wrap: wrap; }
+.item-adder input:nth-child(1) { flex: 3; min-width: 180px; }
+.item-adder input:nth-child(2) { flex: 1; min-width: 70px; }
+.item-adder input:nth-child(3) { flex: 1; min-width: 100px; }
+.btn-add { background: #2e7d32; color: #fff; border: none; padding: 10px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; }
 
-.header-boleto { display: flex; align-items: center; border-bottom: 2px solid #000; padding: 8px 12px; justify-content: space-between; }
-.header-left { display: flex; align-items: center; gap: 12px; }
-.logo-box { max-height: 50px; max-width: 140px; object-fit: contain; }
-.bank-name { font-size: 18px; font-weight: bold; border-right: 2px solid #000; padding-right: 12px; }
-.pix-badge { font-size: 16px; font-weight: bold; color: #008069; padding-left: 4px; }
-.doc-title { font-size: 13px; font-weight: bold; text-transform: uppercase; }
+.lista-itens-ctrl { list-style: none; padding: 0; margin: 10px 0; }
+.lista-itens-ctrl li { display: flex; justify-content: space-between; align-items: center; background: #f9f9f9; padding: 8px 10px; border: 1px solid #e0e0e0; margin-bottom: 5px; border-radius: 4px; font-size: 0.9rem; }
+.btn-rem { background: #c62828; color: #fff; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; }
 
-.grid-row { display: flex; border-bottom: 1px solid #000; }
-.cell { padding: 6px 8px; border-right: 1px solid #000; flex: 1; min-height: 44px; }
-.cell:last-child { border-right: none; }
-.cell-label { font-size: 10px; text-transform: uppercase; color: #333; display: block; margin-bottom: 3px; }
-.cell-value { font-size: 13px; font-weight: bold; color: #000; word-break: break-word; }
-.w-25 { flex: 0 0 25%; }
-.w-75 { flex: 0 0 75%; }
-.bg-gray { background: #f4f4f4; }
-.text-right { text-align: right; }
+/* Botões Principais */
+.action-buttons { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
+.action-buttons button { flex: 1; min-width: 150px; padding: 14px; border: none; border-radius: 6px; font-size: 1rem; font-weight: bold; color: #fff; cursor: pointer; }
+.btn-pedido { background: #1565c0; }
+.btn-boleto { background: #2e7d32; }
+.btn-ambos { background: #8b2635; }
 
-.pix-section { display: flex; border-bottom: 1px solid #000; padding: 12px; gap: 16px; align-items: center; }
-.instructions { flex: 1; font-size: 12px; line-height: 1.5; }
-.instructions strong { display: block; font-size: 13px; margin-bottom: 4px; }
-.qr-wrapper { text-align: center; border: 1px solid #ccc; padding: 8px; border-radius: 4px; background: #fff; min-width: 155px; }
-.qr-img { width: 135px; height: 135px; display: block; margin: 0 auto 4px auto; }
-.qr-caption { font-size: 10px; font-weight: bold; color: #333; }
+/* Folhas de Impressão / Visualização */
+.folha { background: #fff; padding: 25px; border: 1px solid #ccc; border-radius: 4px; margin-bottom: 20px; }
+.doc-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #222; padding-bottom: 12px; margin-bottom: 15px; gap: 10px; }
+.doc-logo { max-height: 65px; }
+.empresa-info { font-size: 0.8rem; line-height: 1.4; flex: 1; }
+.doc-titulo { text-align: right; font-weight: bold; font-size: 1.1rem; }
+.doc-titulo span { font-size: 0.85rem; font-weight: normal; }
 
-.copia-cola-box { padding: 8px 12px; border-bottom: 2px dashed #000; background: #fafafa; }
-.copia-cola-code { font-family: monospace; font-size: 11px; word-break: break-all; background: #fff; border: 1px solid #ccc; padding: 6px; margin-top: 4px; }
+.box-cliente, .box-obs { border: 1px solid #999; padding: 10px; font-size: 0.88rem; line-height: 1.5; margin-bottom: 15px; }
+.tabela-itens { width: 100%; border-collapse: collapse; margin-bottom: 15px; font-size: 0.88rem; }
+.tabela-itens th, .tabela-itens td { border: 1px solid #999; padding: 8px; }
+.tabela-itens th { background: #eee; text-align: left; }
 
-.pagador-box { padding: 8px 12px; font-size: 12px; }
-.pagador-box .cell-label { margin-bottom: 4px; }
+/* Estilo Boleto */
+.boleto-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #000; padding-bottom: 8px; margin-bottom: 10px; }
+.boleto-banco { display: flex; align-items: center; gap: 10px; font-size: 1.1rem; }
+.boleto-logo { max-height: 45px; }
+.boleto-codigo-topo { font-weight: bold; font-size: 1.1rem; border-left: 2px solid #000; padding-left: 12px; }
 
+.boleto-grid { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.boleto-grid td { border: 1px solid #000; padding: 6px 8px; vertical-align: top; }
+.boleto-grid .lbl { display: block; font-size: 0.7rem; color: #555; text-transform: uppercase; margin-bottom: 2px; }
+.boleto-grid .destaque { background: #f5f5f5; text-align: right; width: 180px; }
+
+.pix-box { display: flex; gap: 15px; align-items: center; border: 1px dashed #000; padding: 12px; margin-top: 12px; }
+.pix-qr { text-align: center; }
+.pix-qr small { display: block; font-size: 0.75rem; margin-top: 4px; }
+.pix-texto { flex: 1; font-size: 0.85rem; word-break: break-all; }
+.codigo-copia { background: #f4f4f4; padding: 8px; border: 1px solid #ccc; font-family: monospace; font-size: 0.78rem; margin-top: 5px; }
+
+/* Regras de Impressão / Salvar PDF */
 @media print {
   body { background: #fff; padding: 0; }
-  .controls { display: none !important; }
-  .preview-area { box-shadow: none; padding: 0; min-width: 100%; }
-  .boleto { border: 2px solid #000; }
+  .no-print { display: none !important; }
+  .folha { border: none; padding: 0; margin: 0; box-shadow: none; }
+  .page-break { page-break-before: always; }
+  .oculto-impressao { display: none !important; }
 }
-
-
-.csv-box { background: #e8f5e9; border: 1px dashed #008069; padding: 10px; border-radius: 6px; margin-bottom: 15px; }
-.csv-box label { color: #005a4e; }
-select { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; background: #fff; }
