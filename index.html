@@ -1,324 +1,451 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sistema de Vendas e Cobrança - Gostinho de Minas RN</title>
-  <link rel="stylesheet" href="estilo.css?v=4">
-  <script src="https://cloudflare.com"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cobrança Pix - Gostinho de Minas</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    body {
+      background-color: #f2f2f2;
+      padding: 20px;
+      color: #111;
+    }
+
+    /* Painel de preenchimento (não sai na impressão/PDF) */
+    .painel-controle {
+      max-width: 820px;
+      margin: 0 auto 20px auto;
+      background: #ffffff;
+      padding: 16px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+
+    .painel-controle h2 {
+      font-size: 16px;
+      margin-bottom: 12px;
+      color: #333;
+    }
+
+    .grid-form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+
+    .campo {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .campo.full {
+      grid-column: 1 / -1;
+    }
+
+    .campo label {
+      font-size: 11px;
+      font-weight: bold;
+      margin-bottom: 4px;
+      color: #444;
+    }
+
+    .campo input,
+    .campo textarea {
+      padding: 8px;
+      border: 1px solid #bbb;
+      border-radius: 4px;
+      font-size: 13px;
+    }
+
+    .campo textarea {
+      resize: vertical;
+      min-height: 55px;
+      font-family: monospace;
+    }
+
+    .botoes {
+      margin-top: 12px;
+      display: flex;
+      gap: 10px;
+    }
+
+    button {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 4px;
+      font-weight: bold;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .btn-imprimir {
+      background-color: #198754;
+      color: #fff;
+    }
+
+    .btn-imprimir:hover {
+      background-color: #157347;
+    }
+
+    /* Layout exato da Cobrança Pix */
+    .folha-cobranca {
+      max-width: 820px;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 28px;
+    }
+
+    .cabecalho {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 10px;
+      border-bottom: 2px solid #000;
+    }
+
+    .cabecalho-esq {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-box {
+      width: 46px;
+      height: 46px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: #fff8e7;
+    }
+
+    .logo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .titulo-doc {
+      font-size: 18px;
+      font-weight: bold;
+      letter-spacing: 0.3px;
+    }
+
+    .titulo-doc span {
+      color: #009688;
+      margin-left: 4px;
+    }
+
+    .subtitulo-doc {
+      font-size: 12px;
+      font-weight: bold;
+      text-transform: uppercase;
+    }
+
+    /* Tabela estilo boleto */
+    .tabela-boleto {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      border: 1.5px solid #000;
+    }
+
+    .tabela-boleto td {
+      border: 1px solid #000;
+      padding: 5px 8px;
+      vertical-align: top;
+    }
+
+    .rotulo {
+      display: block;
+      font-size: 9px;
+      text-transform: uppercase;
+      color: #333;
+      margin-bottom: 3px;
+    }
+
+    .valor {
+      display: block;
+      font-size: 12px;
+      font-weight: bold;
+      color: #000;
+    }
+
+    .valor-destaque {
+      font-size: 13px;
+      font-weight: bold;
+    }
+
+    .alinhar-direita {
+      text-align: right;
+    }
+
+    /* Área central: Instruções + QR Code */
+    .area-instrucoes {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 12px 10px;
+      gap: 16px;
+    }
+
+    .texto-instrucoes {
+      flex: 1;
+      font-size: 11.5px;
+      line-height: 1.5;
+    }
+
+    .texto-instrucoes h3 {
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+
+    .texto-instrucoes .pedido-linha {
+      margin-bottom: 10px;
+    }
+
+    .texto-instrucoes ul {
+      list-style: none;
+      padding-left: 0;
+    }
+
+    .texto-instrucoes li {
+      margin-bottom: 4px;
+    }
+
+    .box-qrcode {
+      width: 165px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .box-qrcode img {
+      width: 145px;
+      height: 145px;
+      border: 1px solid #ddd;
+      padding: 4px;
+      background: #fff;
+    }
+
+    .box-qrcode span {
+      display: block;
+      font-size: 10px;
+      margin-top: 4px;
+      color: #222;
+    }
+
+    /* Caixa Pix Copia e Cola */
+    .caixa-copia-cola {
+      background-color: #f4f4f4;
+      border: 1px solid #d0d0d0;
+      padding: 8px 10px;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 11px;
+      word-break: break-all;
+      line-height: 1.4;
+      margin-top: 2px;
+    }
+
+    .endereco-cliente {
+      font-size: 11px;
+      margin-top: 2px;
+      text-transform: uppercase;
+    }
+
+    @media print {
+      body {
+        background: #fff;
+        padding: 0;
+      }
+      .painel-controle {
+        display: none;
+      }
+      .folha-cobranca {
+        padding: 10px;
+        max-width: 100%;
+      }
+    }
+  </style>
 </head>
 <body>
 
-<div class="container">
-  <!-- PAINEL DE PREENCHIMENTO (OCULTO NA IMPRESSÃO/PDF) -->
-  <div class="controls no-print">
-    <h2>Gostinho de Minas RN — Pedido & Cobrança</h2>
-
-    <!-- 1. Carregar e Buscar Cliente -->
-    <div class="csv-box">
-      <div class="group">
-        <label>1. Carregar Planilha de Clientes (.CSV)</label>
-        <input type="file" id="csvInput" accept=".csv,text/csv" onchange="carregarCSV(this)">
-        <small id="statusCsv" style="display:block; margin-top:4px; color:#2e7d32; font-weight:bold;"></small>
+  <!-- FORMULÁRIO DE EDIÇÃO RÁPIDA -->
+  <div class="painel-controle">
+    <h2>Preencher Dados da Cobrança</h2>
+    <div class="grid-form">
+      <div class="campo">
+        <label>Data de Emissão</label>
+        <input type="text" id="in-emissao" value="16/12/2026" oninput="atualizarDocumento()" />
       </div>
-      <div class="row">
-        <div class="group">
-          <label>2. Buscar Cliente (Nome ou CNPJ)</label>
-          <input type="text" id="clientSearch" placeholder="Digite para filtrar..." oninput="filtrarClientes()">
-        </div>
-        <div class="group">
-          <label>3. Selecionar Cliente</label>
-          <select id="clientSelect" onchange="selecionarCliente()">
-            <option value="">-- Carregue o CSV ou digite abaixo --</option>
-          </select>
-        </div>
+      <div class="campo">
+        <label>Vencimento</label>
+        <input type="text" id="in-vencimento" value="23/12/2026" oninput="atualizarDocumento()" />
       </div>
-    </div>
-
-    <!-- 2. Dados do Cliente -->
-    <h3>Dados do Cliente</h3>
-    <div class="row">
-      <div class="group" style="flex:2;">
-        <label>Nome / Razão Social</label>
-        <input type="text" id="cliNome" oninput="atualizarDocumentos()">
+      <div class="campo">
+        <label>Valor (R$)</label>
+        <input type="text" id="in-valor" value="R$ 298,00" oninput="atualizarDocumento()" />
       </div>
-      <div class="group">
-        <label>CPF / CNPJ</label>
-        <input type="text" id="cliDoc" oninput="atualizarDocumentos()">
+      <div class="campo">
+        <label>Número do Pedido</label>
+        <input type="text" id="in-pedido" value="2026-01541" oninput="atualizarDocumento()" />
       </div>
-      <div class="group">
-        <label>Telefone</label>
-        <input type="text" id="cliTel" oninput="atualizarDocumentos()">
+      <div class="campo">
+        <label>Nome do Cliente (Pagador)</label>
+        <input type="text" id="in-cliente" value="ALO COXINHA 4 (FRIGOIAS)" oninput="atualizarDocumento()" />
+      </div>
+      <div class="campo">
+        <label>Logo (arquivo na pasta, ex: logo.png)</label>
+        <input type="text" id="in-logo" value="logo.png" oninput="atualizarLogo()" />
+      </div>
+      <div class="campo full">
+        <label>Endereço Completo do Cliente</label>
+        <input type="text" id="in-endereco" value="AV ABEL CABRAL NR 08 A CLUBE DO PITIMBU, PROX A FRIGOIAS — NOVA PARNAMIRIM/RN — CEP 59151250" oninput="atualizarDocumento()" />
+      </div>
+      <div class="campo full">
+        <label>Código Pix Copia e Cola (cole aqui para gerar o QR Code automaticamente)</label>
+        <textarea id="in-pix" oninput="atualizarDocumento()">00020126360014BR.GOV.BCB.PIX0114+55849945112945204000053039865406298.005802BR5925Daniel Angolo Bento da Si6009SAO PAUL0621405100FvsNgcDoc6304B709</textarea>
       </div>
     </div>
-    <div class="group">
-      <label>Endereço Completo</label>
-      <input type="text" id="cliEnd" oninput="atualizarDocumentos()">
-    </div>
-
-    <!-- 3. Produtos do Pedido -->
-    <h3>Itens do Pedido</h3>
-    <div class="row">
-      <div class="group" style="flex:2;">
-        <label>Produto Pré-Cadastrado (Opcional)</label>
-        <select id="prodSelect" onchange="selecionarProdutoPadrao()">
-          <option value="">-- Selecione um produto ou digite manualmente --</option>
-          <option value="PQ-30G-1KG|Pão de Queijo 30g – Pacote 1 kg|15.90">Pão de Queijo 30g – Pacote 1 kg (R$ 15,90)</option>
-          <option value="PQ-15G-1KG|Pão de Queijo Coquetel 15g – Pacote 1 kg|15.90">Pão de Queijo Coquetel 15g – Pacote 1 kg (R$ 15,90)</option>
-          <option value="PQ-70G-1KG|Pão de Queijo Lanche 70g – Pacote 1 kg|15.90">Pão de Queijo Lanche 70g – Pacote 1 kg (R$ 15,90)</option>
-          <option value="CHIPA-1KG|Chipa Tradicional – Pacote 1 kg|16.90">Chipa Tradicional – Pacote 1 kg (R$ 16,90)</option>
-        </select>
-      </div>
-      <div class="group">
-        <label>Código / SKU</label>
-        <input type="text" id="itemSku" placeholder="Ex: PQ-30G-1KG">
-      </div>
-    </div>
-
-    <div class="item-adder">
-      <input type="text" id="itemDesc" placeholder="Descrição do Produto">
-      <input type="number" id="itemQtd" placeholder="Qtd" value="1" min="1">
-      <input type="text" id="itemUnid" placeholder="Unid." value="Pacote">
-      <input type="number" id="itemPreco" placeholder="Preço Unit. (R$)" step="0.01">
-      <input type="number" id="itemDescVal" placeholder="Desc. (R$)" step="0.01" value="0">
-      <button type="button" class="btn-add" onclick="adicionarItem()">+ Adicionar</button>
-    </div>
-    <ul id="listaItensControl" class="lista-itens-ctrl"></ul>
-
-    <!-- 4. Pagamento e Cobrança Pix -->
-    <h3>Pagamento & Cobrança Pix</h3>
-    <div class="row">
-      <div class="group">
-        <label>Forma de Pagamento</label>
-        <input type="text" id="formaPagamento" value="Boleto de cobrança" oninput="atualizarDocumentos()">
-      </div>
-      <div class="group">
-        <label>Vencimento do Pagamento</label>
-        <input type="date" id="dataVencimento" onchange="atualizarDocumentos()">
-      </div>
-      <div class="group">
-        <label>Vendedor</label>
-        <input type="text" id="vendedorNome" value="Daniel Angolo" oninput="atualizarDocumentos()">
-      </div>
-    </div>
-
-    <div class="row">
-      <div class="group">
-        <label>Chave Pix Recebedora</label>
-        <input type="text" id="pixChave" value="84994511294" oninput="gerarPixAutomatico()">
-      </div>
-      <div class="group">
-        <label>Valor da Cobrança (R$)</label>
-        <input type="number" id="valorCobranca" step="0.01" placeholder="0.00" oninput="gerarPixAutomatico()">
-      </div>
-    </div>
-
-    <div class="group">
-      <label>Código Pix Copia e Cola (Automático pelo valor ou cole um pronto)</label>
-      <textarea id="pixCopiaCola" rows="2" oninput="processarPixManual()"></textarea>
-    </div>
-
-    <div class="group">
-      <label>Observações do Cliente</label>
-      <input type="text" id="obsGeral" placeholder="Ex: Entregar pela manhã" oninput="atualizarDocumentos()">
-    </div>
-
-    <!-- 5. Botões de Emissão -->
-    <div class="action-buttons">
-      <button type="button" class="btn-pedido" onclick="gerarSaida('pedido')">📄 Gerar Só Pedido</button>
-      <button type="button" class="btn-boleto" onclick="gerarSaida('boleto')">💲 Gerar Só Cobrança</button>
-      <button type="button" class="btn-ambos" onclick="gerarSaida('ambos')">📑 Gerar Pedido + Cobrança</button>
+    <div class="botoes">
+      <button class="btn-imprimir" onclick="window.print()">Gerar PDF / Imprimir Cobrança</button>
     </div>
   </div>
 
-  <!-- ÁREA DOS DOCUMENTOS GERADOS -->
-  <div class="preview-area">
-
-    <!-- DOCUMENTO 1: PEDIDO DE VENDA (IDÊNTICO AO ORIGINAL) -->
-    <div id="docPedido" class="folha folha-pedido">
-      <div class="ped-top-header">
-        <img src="logo_gostinho.jpeg" alt="Gostinho de Minas" class="ped-logo" onerror="this.style.display='none'">
-        <div class="ped-empresa">
-          <div class="ped-empresa-nome">Gostinho de Minas RN</div>
-          <div>CNPJ: 39.976.611/0005-39</div>
-          <div>R. Maria Dolores Costa, 415 — Nova Parnamirim</div>
-          <div>Parnamirim / RN — CEP 59150-510</div>
-          <div>Telefone: (84) 98810-5597</div>
-          <div>gostinhodeminasrn@gmail.com</div>
+  <!-- DOCUMENTO DE COBRANÇA PIX (LAYOUT IDÊNTICO AO MODELO) -->
+  <div class="folha-cobranca">
+    <div class="cabecalho">
+      <div class="cabecalho-esq">
+        <div class="logo-box">
+          <img id="img-logo" src="logo.png" alt="Logo" onerror="this.style.display='none'" />
         </div>
+        <div class="titulo-doc">COBRANÇA PIX <span>| PIX</span></div>
       </div>
-
-      <hr class="ped-divider">
-
-      <div class="ped-title-row">
-        <div>
-          <div class="ped-main-title">PEDIDO DE VENDA</div>
-          <div class="ped-number" id="outPedNumero">PEDIDO 2026-00000000</div>
-        </div>
-        <div class="ped-meta-right">
-          <div class="ped-meta-label">DATA DO PEDIDO</div>
-          <div class="ped-meta-val" id="pedData">16/12/2026</div>
-          <div class="ped-meta-label" style="margin-top:8px;">VENDEDOR</div>
-          <div class="ped-meta-val" id="outPedVendedor">Daniel Angolo</div>
-        </div>
-      </div>
-
-      <!-- Caixa Cliente -->
-      <div class="ped-card">
-        <div class="ped-card-header">CLIENTE</div>
-        <div class="ped-grid-3">
-          <div style="flex:2;">
-            <span class="ped-lbl">NOME</span>
-            <strong id="outPedNome">-</strong>
-          </div>
-          <div style="flex:1;">
-            <span class="ped-lbl">CPF/CNPJ</span>
-            <strong id="outPedDoc">-</strong>
-          </div>
-          <div style="flex:1;">
-            <span class="ped-lbl">TELEFONE</span>
-            <strong id="outPedTel">-</strong>
-          </div>
-        </div>
-        <div style="margin-top:10px;">
-          <span class="ped-lbl">ENDEREÇO</span>
-          <strong id="outPedEnd">-</strong>
-        </div>
-      </div>
-
-      <!-- Caixa Observações -->
-      <div class="ped-card">
-        <div class="ped-card-header">OBSERVAÇÕES DO CLIENTE</div>
-        <div style="padding-left:15px;">
-          <strong id="outPedObs">-</strong>
-        </div>
-      </div>
-
-      <!-- Tabela de Produtos -->
-      <table class="ped-table">
-        <thead>
-          <tr>
-            <th>PRODUTO</th>
-            <th style="text-align:center;">QTD.</th>
-            <th style="text-align:right;">PREÇO UNIT.</th>
-            <th style="text-align:right;">DESCONTO</th>
-            <th style="text-align:right;">TOTAL</th>
-          </tr>
-        </thead>
-        <tbody id="outPedItens">
-          <tr>
-            <td colspan="5" style="text-align:center; color:#888; padding:18px;">Nenhum produto adicionado</td>
-          </tr>
-        </tbody>
-      </table>
-
-      <div class="ped-total-box">
-        <span class="ped-lbl">TOTAL DO PEDIDO</span>
-        <div class="ped-total-valor" id="outPedTotal">R$ 0,00</div>
-      </div>
-
-      <!-- Caixa Pagamento -->
-      <div class="ped-card ped-pag-card">
-        <div class="ped-pag-info">
-          <div class="ped-card-header">PAGAMENTO</div>
-          <div class="ped-grid-2">
-            <div>
-              <span class="ped-lbl">FORMA DE PAGAMENTO</span>
-              <strong id="outPedFormaPag">PIX agendado — 7 dias</strong>
-            </div>
-            <div>
-              <span class="ped-lbl">VENCIMENTO DO PAGAMENTO</span>
-              <strong id="outPedVenc">--/--/----</strong>
-            </div>
-          </div>
-          <div class="ped-banco-info">
-            <strong>Titular:</strong> Gostinho de Minas / Daniel Angolo<br>
-            <strong>Banco:</strong> NU
-          </div>
-        </div>
-        <div class="ped-pag-qr">
-          <canvas id="qrCanvasPedido"></canvas>
-        </div>
-      </div>
-
-      <!-- Rodapé Assinatura -->
-      <div class="ped-footer">
-        <div class="ped-assinatura">
-          <div class="ped-linha-ass"></div>
-          <span>Assinatura / confirmação de recebimento</span>
-        </div>
-        <div class="ped-aviso-fiscal">NÃO É VÁLIDO COMO NOTA FISCAL</div>
-      </div>
+      <div class="subtitulo-doc">FATURA PARA PAGAMENTO INSTANTÂNEO</div>
     </div>
 
-    <!-- QUEBRA DE PÁGINA ENTRE PEDIDO E BOLETO -->
-    <div id="quebraPagina" class="page-break"></div>
-
-    <!-- DOCUMENTO 2: BOLETO / COBRANÇA PIX -->
-    <div id="docBoleto" class="folha">
-      <div class="boleto-header">
-        <div class="boleto-banco">
-          <img src="logo_gostinho.jpeg" alt="Logo" class="boleto-logo" onerror="this.style.display='none'">
-          <strong>Gostinho de Minas RN</strong>
-        </div>
-        <div class="boleto-codigo-topo">COBRANÇA PIX</div>
-      </div>
-
-      <table class="boleto-grid">
-        <tr>
-          <td colspan="3">
-            <span class="lbl">Local de Pagamento</span>
-            PAGÁVEL VIA PIX EM QUALQUER BANCO OU APLICATIVO ATÉ O VENCIMENTO
-          </td>
-          <td class="destaque">
-            <span class="lbl">Vencimento</span>
-            <strong id="outBolVenc">--/--/----</strong>
-          </td>
-        </tr>
-        <tr>
-          <td colspan="3">
-            <span class="lbl">Beneficiário</span>
-            Gostinho de Minas RN - CNPJ: 39.976.611/0005-39
-          </td>
-          <td>
-            <span class="lbl">Data do Documento</span>
-            <span id="outBolDataDoc"></span>
-          </td>
-        </tr>
-        <tr>
-          <td colspan="3">
-            <span class="lbl">Pagador</span>
-            <strong id="outBolNome">-</strong> - CPF/CNPJ: <span id="outBolDoc">-</span><br>
-            <small id="outBolEnd">-</small>
-          </td>
-          <td class="destaque">
-            <span class="lbl">(=) Valor do Documento</span>
-            <strong id="outBolValor">R$ 0,00</strong>
-          </td>
-        </tr>
-        <tr>
-          <td colspan="4">
-            <span class="lbl">Instruções / Referência</span>
-            <span id="outBolObs">Referente a fornecimento de produtos Gostinho de Minas RN.</span>
-          </td>
-        </tr>
-      </table>
-
-      <div class="pix-box">
-        <div class="pix-qr">
-          <canvas id="qrCanvas"></canvas>
-          <small>Escaneie o QR Code</small>
-        </div>
-        <div class="pix-texto">
-          <strong>Pix Copia e Cola:</strong>
-          <div id="outBolPixCodigo" class="codigo-copia">Aguardando valor ou código Pix...</div>
-        </div>
-      </div>
-    </div>
-
+    <table class="tabela-boleto">
+      <tr>
+        <td colspan="3" style="width: 74%;">
+          <span class="rotulo">Local de Pagamento</span>
+          <span class="valor">PAGÁVEL EM QUALQUER APLICATIVO DE BANCO OU CARTEIRA DIGITAL VIA PIX</span>
+        </td>
+        <td style="width: 26%;" class="alinhar-direita">
+          <span class="rotulo">Vencimento</span>
+          <span class="valor-destaque" id="out-vencimento">23/12/2026</span>
+        </td>
+      </tr>
+      <tr>
+        <td colspan="3">
+          <span class="rotulo">Beneficiário (Recebedor)</span>
+          <span class="valor">Gostinho de Minas - Daniel Angolo</span>
+        </td>
+        <td class="alinhar-direita">
+          <span class="rotulo">CPF / CNPJ Beneficiário</span>
+          <span class="valor">25128953866</span>
+        </td>
+      </tr>
+      <tr>
+        <td style="width: 22%;">
+          <span class="rotulo">Data de Emissão</span>
+          <span class="valor" id="out-emissao">16/12/2026</span>
+        </td>
+        <td style="width: 22%;">
+          <span class="rotulo">Espécie Doc.</span>
+          <span class="valor">FATURA PIX</span>
+        </td>
+        <td style="width: 30%;">
+          <span class="rotulo">Chave Pix</span>
+          <span class="valor">84994511294</span>
+        </td>
+        <td style="width: 26%;" class="alinhar-direita">
+          <span class="rotulo">(=) Valor do Documento</span>
+          <span class="valor-destaque" id="out-valor">R$ 298,00</span>
+        </td>
+      </tr>
+      <tr>
+        <td colspan="4">
+          <div class="area-instrucoes">
+            <div class="texto-instrucoes">
+              <h3>Instruções / Demonstrativo:</h3>
+              <p class="pedido-linha">Pedido: <span id="out-pedido">2026-01541</span></p>
+              <ul>
+                <li>• Abra o aplicativo do seu banco e acesse a área <strong>Pix</strong>.</li>
+                <li>• Escolha <strong>Ler QR Code</strong> e aponte a câmera para o código ao lado, ou utilize a opção <strong>Pix Copia e Cola</strong> abaixo.</li>
+                <li>• Confira os dados do recebedor antes de confirmar o pagamento.</li>
+              </ul>
+            </div>
+            <div class="box-qrcode">
+              <img id="img-qrcode" src="" alt="QR Code Pix" />
+              <span>Pague com QR Code Pix</span>
+            </div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td colspan="4">
+          <span class="rotulo">Pix Copia e Cola (Copie o código abaixo e cole no aplicativo do seu banco)</span>
+          <div class="caixa-copia-cola" id="out-pix"></div>
+        </td>
+      </tr>
+      <tr>
+        <td colspan="4">
+          <span class="rotulo">Pagador (Cliente)</span>
+          <span class="valor" id="out-cliente">ALO COXINHA 4 (FRIGOIAS)</span>
+          <div class="endereco-cliente" id="out-endereco">
+            AV ABEL CABRAL NR 08 A CLUBE DO PITIMBU, PROX A FRIGOIAS — NOVA PARNAMIRIM/RN — CEP 59151250
+          </div>
+        </td>
+      </tr>
+    </table>
   </div>
-</div>
 
-<script src="script.js?v=4"></script>
+  <script>
+    function atualizarDocumento() {
+      const emissao = document.getElementById("in-emissao").value;
+      const vencimento = document.getElementById("in-vencimento").value;
+      const valor = document.getElementById("in-valor").value;
+      const pedido = document.getElementById("in-pedido").value;
+      const cliente = document.getElementById("in-cliente").value;
+      const endereco = document.getElementById("in-endereco").value;
+      const codigoPix = document.getElementById("in-pix").value.trim();
+
+      document.getElementById("out-emissao").textContent = emissao;
+      document.getElementById("out-vencimento").textContent = vencimento;
+      document.getElementById("out-valor").textContent = valor;
+      document.getElementById("out-pedido").textContent = pedido;
+      document.getElementById("out-cliente").textContent = cliente;
+      document.getElementById("out-endereco").textContent = endereco;
+      document.getElementById("out-pix").textContent = codigoPix;
+
+      const qrImg = document.getElementById("img-qrcode");
+      if (codigoPix.length > 0) {
+        qrImg.src =
+          "https://qrserver.com" +
+          encodeURIComponent(codigoPix);
+      } else {
+        qrImg.src = "";
+      }
+    }
+
+    function atualizarLogo() {
+      const logoPath = document.getElementById("in-logo").value.trim();
+      const imgLogo = document.getElementById("img-logo");
+      imgLogo.style.display = "block";
+      imgLogo.src = logoPath;
+    }
+
+    // Inicializa com os dados padrão ao abrir a página
+    atualizarDocumento();
+  </script>
 </body>
 </html>
