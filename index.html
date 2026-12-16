@@ -3,39 +3,42 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sistema Unificado - Gostinho de Minas RN</title>
-  <link rel="stylesheet" href="estilo.css">
+  <title>Sistema de Vendas e Cobrança - Gostinho de Minas RN</title>
+  <link rel="stylesheet" href="estilo.css?v=4">
   <script src="https://cloudflare.com"></script>
 </head>
 <body>
 
 <div class="container">
-  <!-- PAINEL DE CONTROLE (NÃO SAI NA IMPRESSÃO/PDF) -->
+  <!-- PAINEL DE PREENCHIMENTO (OCULTO NA IMPRESSÃO/PDF) -->
   <div class="controls no-print">
-    <h2>Gostinho de Minas RN - Pedido & Cobrança</h2>
+    <h2>Gostinho de Minas RN — Pedido & Cobrança</h2>
 
-    <!-- 1. Importação CSV -->
+    <!-- 1. Carregar e Buscar Cliente -->
     <div class="csv-box">
       <div class="group">
         <label>1. Carregar Planilha de Clientes (.CSV)</label>
-        <input type="file" id="csvInput" accept=".csv">
+        <input type="file" id="csvInput" accept=".csv,text/csv" onchange="carregarCSV(this)">
+        <small id="statusCsv" style="display:block; margin-top:4px; color:#2e7d32; font-weight:bold;"></small>
       </div>
-      <div class="group">
-        <label>2. Buscar Cliente por Nome</label>
-        <input type="text" id="clientSearch" placeholder="Digite parte do nome..." oninput="filtrarClientes()">
-      </div>
-      <div class="group" style="margin-bottom:0;">
-        <label>3. Selecionar Cliente</label>
-        <select id="clientSelect" onchange="selecionarCliente()">
-          <option value="">-- Selecione ou digite manualmente abaixo --</option>
-        </select>
+      <div class="row">
+        <div class="group">
+          <label>2. Buscar Cliente (Nome ou CNPJ)</label>
+          <input type="text" id="clientSearch" placeholder="Digite para filtrar..." oninput="filtrarClientes()">
+        </div>
+        <div class="group">
+          <label>3. Selecionar Cliente</label>
+          <select id="clientSelect" onchange="selecionarCliente()">
+            <option value="">-- Carregue o CSV ou digite abaixo --</option>
+          </select>
+        </div>
       </div>
     </div>
 
     <!-- 2. Dados do Cliente -->
     <h3>Dados do Cliente</h3>
     <div class="row">
-      <div class="group">
+      <div class="group" style="flex:2;">
         <label>Nome / Razão Social</label>
         <input type="text" id="cliNome" oninput="atualizarDocumentos()">
       </div>
@@ -43,30 +46,62 @@
         <label>CPF / CNPJ</label>
         <input type="text" id="cliDoc" oninput="atualizarDocumentos()">
       </div>
-    </div>
-    <div class="row">
       <div class="group">
-        <label>Telefone / WhatsApp</label>
+        <label>Telefone</label>
         <input type="text" id="cliTel" oninput="atualizarDocumentos()">
       </div>
+    </div>
+    <div class="group">
+      <label>Endereço Completo</label>
+      <input type="text" id="cliEnd" oninput="atualizarDocumentos()">
+    </div>
+
+    <!-- 3. Produtos do Pedido -->
+    <h3>Itens do Pedido</h3>
+    <div class="row">
+      <div class="group" style="flex:2;">
+        <label>Produto Pré-Cadastrado (Opcional)</label>
+        <select id="prodSelect" onchange="selecionarProdutoPadrao()">
+          <option value="">-- Selecione um produto ou digite manualmente --</option>
+          <option value="PQ-30G-1KG|Pão de Queijo 30g – Pacote 1 kg|15.90">Pão de Queijo 30g – Pacote 1 kg (R$ 15,90)</option>
+          <option value="PQ-15G-1KG|Pão de Queijo Coquetel 15g – Pacote 1 kg|15.90">Pão de Queijo Coquetel 15g – Pacote 1 kg (R$ 15,90)</option>
+          <option value="PQ-70G-1KG|Pão de Queijo Lanche 70g – Pacote 1 kg|15.90">Pão de Queijo Lanche 70g – Pacote 1 kg (R$ 15,90)</option>
+          <option value="CHIPA-1KG|Chipa Tradicional – Pacote 1 kg|16.90">Chipa Tradicional – Pacote 1 kg (R$ 16,90)</option>
+        </select>
+      </div>
       <div class="group">
-        <label>Endereço Completo</label>
-        <input type="text" id="cliEnd" oninput="atualizarDocumentos()">
+        <label>Código / SKU</label>
+        <input type="text" id="itemSku" placeholder="Ex: PQ-30G-1KG">
       </div>
     </div>
 
-    <!-- 3. Itens do Pedido -->
-    <h3>Itens do Pedido (Opcional se for só Cobrança)</h3>
     <div class="item-adder">
-      <input type="text" id="itemDesc" placeholder="Produto (ex: Pão de Queijo Tradicional 1kg)">
+      <input type="text" id="itemDesc" placeholder="Descrição do Produto">
       <input type="number" id="itemQtd" placeholder="Qtd" value="1" min="1">
-      <input type="number" id="itemPreco" placeholder="Valor Unit. (R$)" step="0.01">
+      <input type="text" id="itemUnid" placeholder="Unid." value="Pacote">
+      <input type="number" id="itemPreco" placeholder="Preço Unit. (R$)" step="0.01">
+      <input type="number" id="itemDescVal" placeholder="Desc. (R$)" step="0.01" value="0">
       <button type="button" class="btn-add" onclick="adicionarItem()">+ Adicionar</button>
     </div>
     <ul id="listaItensControl" class="lista-itens-ctrl"></ul>
 
-    <!-- 4. Dados da Cobrança Pix -->
-    <h3>Dados da Cobrança Pix</h3>
+    <!-- 4. Pagamento e Cobrança Pix -->
+    <h3>Pagamento & Cobrança Pix</h3>
+    <div class="row">
+      <div class="group">
+        <label>Forma de Pagamento</label>
+        <input type="text" id="formaPagamento" value="PIX agendado — 7 dias" oninput="atualizarDocumentos()">
+      </div>
+      <div class="group">
+        <label>Vencimento do Pagamento</label>
+        <input type="date" id="dataVencimento" onchange="atualizarDocumentos()">
+      </div>
+      <div class="group">
+        <label>Vendedor</label>
+        <input type="text" id="vendedorNome" value="Daniel Angolo" oninput="atualizarDocumentos()">
+      </div>
+    </div>
+
     <div class="row">
       <div class="group">
         <label>Chave Pix Recebedora</label>
@@ -76,83 +111,150 @@
         <label>Valor da Cobrança (R$)</label>
         <input type="number" id="valorCobranca" step="0.01" placeholder="0.00" oninput="gerarPixAutomatico()">
       </div>
-      <div class="group">
-        <label>Vencimento</label>
-        <input type="date" id="dataVencimento" onchange="atualizarDocumentos()">
-      </div>
     </div>
 
     <div class="group">
-      <label>Código Pix Copia e Cola (Gerado automaticamente ou cole um pronto)</label>
-      <textarea id="pixCopiaCola" rows="2" placeholder="O código Pix com valor será gerado aqui automaticamente..." oninput="processarPixManual()"></textarea>
+      <label>Código Pix Copia e Cola (Automático pelo valor ou cole um pronto)</label>
+      <textarea id="pixCopiaCola" rows="2" oninput="processarPixManual()"></textarea>
     </div>
 
     <div class="group">
-      <label>Observações do Pedido / Cobrança</label>
-      <input type="text" id="obsGeral" placeholder="Ex: Entregar pela manhã / Pagamento via Pix" oninput="atualizarDocumentos()">
+      <label>Observações do Cliente</label>
+      <input type="text" id="obsGeral" placeholder="Ex: Entregar pela manhã" oninput="atualizarDocumentos()">
     </div>
 
-    <!-- 5. Botões de Ação -->
+    <!-- 5. Botões de Emissão -->
     <div class="action-buttons">
       <button type="button" class="btn-pedido" onclick="gerarSaida('pedido')">📄 Gerar Só Pedido</button>
-      <button type="button" class="btn-boleto" onclick="gerarSaida('boleto')">💲 Gerar Só Boleto Pix</button>
-      <button type="button" class="btn-ambos" onclick="gerarSaida('ambos')">📑 Gerar Pedido + Boleto</button>
+      <button type="button" class="btn-boleto" onclick="gerarSaida('boleto')">💲 Gerar Só Cobrança</button>
+      <button type="button" class="btn-ambos" onclick="gerarSaida('ambos')">📑 Gerar Pedido + Cobrança</button>
     </div>
   </div>
 
-  <!-- ÁREA DE VISUALIZAÇÃO / IMPRESSÃO PDF -->
+  <!-- ÁREA DOS DOCUMENTOS GERADOS -->
   <div class="preview-area">
-    
-    <!-- DOCUMENTO 1: PEDIDO -->
-    <div id="docPedido" class="folha">
-      <div class="doc-header">
-        <img src="logo_gostinho.jpeg" alt="Logo" class="doc-logo" onerror="this.style.display='none'">
-        <div class="empresa-info">
-          <strong>Gostinho de Minas RN</strong><br>
-          CNPJ: 39.976.611/0005-39<br>
-          R. Maria Dolores Costa, 415 - Nova Parnamirim, Parnamirim/RN - CEP 59150-510<br>
-          Tel: (84) 99184-0896 | gostinhodeminasrn@gmail.com
-        </div>
-        <div class="doc-titulo">
-          PEDIDO DE VENDA<br>
-          <span id="pedData"></span>
+
+    <!-- DOCUMENTO 1: PEDIDO DE VENDA (IDÊNTICO AO ORIGINAL) -->
+    <div id="docPedido" class="folha folha-pedido">
+      <div class="ped-top-header">
+        <img src="logo_gostinho.jpeg" alt="Gostinho de Minas" class="ped-logo" onerror="this.style.display='none'">
+        <div class="ped-empresa">
+          <div class="ped-empresa-nome">Gostinho de Minas RN</div>
+          <div>CNPJ: 39.976.611/0005-39</div>
+          <div>R. Maria Dolores Costa, 415 — Nova Parnamirim</div>
+          <div>Parnamirim / RN — CEP 59150-510</div>
+          <div>Telefone: (84) 98810-5597</div>
+          <div>gostinhodeminasrn@gmail.com</div>
         </div>
       </div>
 
-      <div class="box-cliente">
-        <strong>Cliente:</strong> <span id="outPedNome">-</span> &nbsp;|&nbsp; <strong>CPF/CNPJ:</strong> <span id="outPedDoc">-</span><br>
-        <strong>Telefone:</strong> <span id="outPedTel">-</span> &nbsp;|&nbsp; <strong>Endereço:</strong> <span id="outPedEnd">-</span>
+      <hr class="ped-divider">
+
+      <div class="ped-title-row">
+        <div>
+          <div class="ped-main-title">PEDIDO DE VENDA</div>
+          <div class="ped-number" id="outPedNumero">PEDIDO 2026-00000000</div>
+        </div>
+        <div class="ped-meta-right">
+          <div class="ped-meta-label">DATA DO PEDIDO</div>
+          <div class="ped-meta-val" id="pedData">16/12/2026</div>
+          <div class="ped-meta-label" style="margin-top:8px;">VENDEDOR</div>
+          <div class="ped-meta-val" id="outPedVendedor">Daniel Angolo</div>
+        </div>
       </div>
 
-      <table class="tabela-itens">
+      <!-- Caixa Cliente -->
+      <div class="ped-card">
+        <div class="ped-card-header">CLIENTE</div>
+        <div class="ped-grid-3">
+          <div style="flex:2;">
+            <span class="ped-lbl">NOME</span>
+            <strong id="outPedNome">-</strong>
+          </div>
+          <div style="flex:1;">
+            <span class="ped-lbl">CPF/CNPJ</span>
+            <strong id="outPedDoc">-</strong>
+          </div>
+          <div style="flex:1;">
+            <span class="ped-lbl">TELEFONE</span>
+            <strong id="outPedTel">-</strong>
+          </div>
+        </div>
+        <div style="margin-top:10px;">
+          <span class="ped-lbl">ENDEREÇO</span>
+          <strong id="outPedEnd">-</strong>
+        </div>
+      </div>
+
+      <!-- Caixa Observações -->
+      <div class="ped-card">
+        <div class="ped-card-header">OBSERVAÇÕES DO CLIENTE</div>
+        <div style="padding-left:15px;">
+          <strong id="outPedObs">-</strong>
+        </div>
+      </div>
+
+      <!-- Tabela de Produtos -->
+      <table class="ped-table">
         <thead>
           <tr>
-            <th>Produto / Descrição</th>
-            <th style="width: 60px; text-align: center;">Qtd</th>
-            <th style="width: 100px; text-align: right;">Unit. (R$)</th>
-            <th style="width: 110px; text-align: right;">Subtotal (R$)</th>
+            <th>PRODUTO</th>
+            <th style="text-align:center;">QTD.</th>
+            <th style="text-align:right;">PREÇO UNIT.</th>
+            <th style="text-align:right;">DESCONTO</th>
+            <th style="text-align:right;">TOTAL</th>
           </tr>
         </thead>
         <tbody id="outPedItens">
-          <tr><td colspan="4" style="text-align:center; color:#777;">Nenhum item adicionado</td></tr>
-        </tbody>
-        <tfoot>
           <tr>
-            <td colspan="3" style="text-align: right;"><strong>TOTAL DO PEDIDO:</strong></td>
-            <td style="text-align: right;"><strong id="outPedTotal">R$ 0,00</strong></td>
+            <td colspan="5" style="text-align:center; color:#888; padding:18px;">Nenhum produto adicionado</td>
           </tr>
-        </tfoot>
+        </tbody>
       </table>
 
-      <div class="box-obs">
-        <strong>Observações:</strong> <span id="outPedObs">-</span>
+      <div class="ped-total-box">
+        <span class="ped-lbl">TOTAL DO PEDIDO</span>
+        <div class="ped-total-valor" id="outPedTotal">R$ 0,00</div>
+      </div>
+
+      <!-- Caixa Pagamento -->
+      <div class="ped-card ped-pag-card">
+        <div class="ped-pag-info">
+          <div class="ped-card-header">PAGAMENTO</div>
+          <div class="ped-grid-2">
+            <div>
+              <span class="ped-lbl">FORMA DE PAGAMENTO</span>
+              <strong id="outPedFormaPag">PIX agendado — 7 dias</strong>
+            </div>
+            <div>
+              <span class="ped-lbl">VENCIMENTO DO PAGAMENTO</span>
+              <strong id="outPedVenc">--/--/----</strong>
+            </div>
+          </div>
+          <div class="ped-banco-info">
+            <strong>Titular:</strong> Gostinho de Minas / Daniel Angolo<br>
+            <strong>Banco:</strong> NU
+          </div>
+        </div>
+        <div class="ped-pag-qr">
+          <canvas id="qrCanvasPedido"></canvas>
+        </div>
+      </div>
+
+      <!-- Rodapé Assinatura -->
+      <div class="ped-footer">
+        <div class="ped-assinatura">
+          <div class="ped-linha-ass"></div>
+          <span>Assinatura / confirmação de recebimento</span>
+        </div>
+        <div class="ped-aviso-fiscal">NÃO É VÁLIDO COMO NOTA FISCAL</div>
       </div>
     </div>
 
-    <!-- QUEBRA DE PÁGINA QUANDO GERAR AMBOS -->
+    <!-- QUEBRA DE PÁGINA ENTRE PEDIDO E BOLETO -->
     <div id="quebraPagina" class="page-break"></div>
 
-    <!-- DOCUMENTO 2: BOLETO PIX -->
+    <!-- DOCUMENTO 2: BOLETO / COBRANÇA PIX -->
     <div id="docBoleto" class="folha">
       <div class="boleto-header">
         <div class="boleto-banco">
@@ -217,6 +319,6 @@
   </div>
 </div>
 
-<script src="script.js?v=3"></script>
+<script src="script.js?v=4"></script>
 </body>
 </html>

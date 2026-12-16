@@ -1,51 +1,81 @@
-* { box-sizing: border-box; font-family: Arial, sans-serif; }
-body { margin: 0; padding: 15px; background: #f0f2f5; color: #222; }
-.container { max-width: 900px; margin: 0 auto; }
+* { box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; }
+body { margin: 0; padding: 15px; background: #f0f2f5; color: #111; }
+.container { max-width: 850px; margin: 0 auto; }
 
-/* Painel de Controles */
-.controls { background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-bottom: 20px; }
-h2 { margin-top: 0; color: #8b2635; border-bottom: 2px solid #8b2635; padding-bottom: 8px; font-size: 1.3rem; }
-h3 { margin: 18px 0 8px; font-size: 1rem; color: #444; border-left: 4px solid #8b2635; padding-left: 8px; }
+/* Painel de Controle */
+.controls { background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 25px; }
+h2 { margin-top: 0; color: #8b2635; border-bottom: 2px solid #8b2635; padding-bottom: 8px; font-size: 1.25rem; }
+h3 { margin: 18px 0 8px; font-size: 0.95rem; color: #333; border-left: 4px solid #8b2635; padding-left: 8px; }
 
-.csv-box { background: #f8f9fa; padding: 12px; border-radius: 6px; border: 1px solid #ddd; margin-bottom: 15px; }
+.csv-box { background: #f8f9fa; padding: 12px; border-radius: 6px; border: 1px solid #ddd; margin-bottom: 12px; }
 .row { display: flex; gap: 10px; flex-wrap: wrap; }
-.row .group { flex: 1; min-width: 200px; }
-.group { margin-bottom: 12px; }
-label { display: block; font-size: 0.85rem; font-weight: bold; margin-bottom: 4px; color: #333; }
-input, select, textarea { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px; font-size: 0.95rem; }
+.row .group { flex: 1; min-width: 170px; }
+.group { margin-bottom: 10px; }
+label { display: block; font-size: 0.82rem; font-weight: bold; margin-bottom: 4px; color: #333; }
+input, select, textarea { width: 100%; padding: 9px; border: 1px solid #ccc; border-radius: 5px; font-size: 0.92rem; }
 
-/* Adicionador de Itens */
 .item-adder { display: flex; gap: 8px; flex-wrap: wrap; }
 .item-adder input:nth-child(1) { flex: 3; min-width: 180px; }
-.item-adder input:nth-child(2) { flex: 1; min-width: 70px; }
-.item-adder input:nth-child(3) { flex: 1; min-width: 100px; }
-.btn-add { background: #2e7d32; color: #fff; border: none; padding: 10px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+.item-adder input:nth-child(2) { flex: 0.7; min-width: 65px; }
+.item-adder input:nth-child(3) { flex: 1; min-width: 85px; }
+.item-adder input:nth-child(4) { flex: 1; min-width: 95px; }
+.item-adder input:nth-child(5) { flex: 0.9; min-width: 85px; }
+.btn-add { background: #2e7d32; color: #fff; border: none; padding: 9px 14px; border-radius: 5px; cursor: pointer; font-weight: bold; }
 
 .lista-itens-ctrl { list-style: none; padding: 0; margin: 10px 0; }
-.lista-itens-ctrl li { display: flex; justify-content: space-between; align-items: center; background: #f9f9f9; padding: 8px 10px; border: 1px solid #e0e0e0; margin-bottom: 5px; border-radius: 4px; font-size: 0.9rem; }
+.lista-itens-ctrl li { display: flex; justify-content: space-between; align-items: center; background: #f9f9f9; padding: 7px 10px; border: 1px solid #e0e0e0; margin-bottom: 5px; border-radius: 4px; font-size: 0.88rem; }
 .btn-rem { background: #c62828; color: #fff; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; }
 
-/* Botões Principais */
-.action-buttons { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
-.action-buttons button { flex: 1; min-width: 150px; padding: 14px; border: none; border-radius: 6px; font-size: 1rem; font-weight: bold; color: #fff; cursor: pointer; }
+.action-buttons { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+.action-buttons button { flex: 1; min-width: 150px; padding: 13px; border: none; border-radius: 6px; font-size: 0.98rem; font-weight: bold; color: #fff; cursor: pointer; }
 .btn-pedido { background: #1565c0; }
 .btn-boleto { background: #2e7d32; }
 .btn-ambos { background: #8b2635; }
 
-/* Folhas de Impressão / Visualização */
-.folha { background: #fff; padding: 25px; border: 1px solid #ccc; border-radius: 4px; margin-bottom: 20px; }
-.doc-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #222; padding-bottom: 12px; margin-bottom: 15px; gap: 10px; }
-.doc-logo { max-height: 65px; }
-.empresa-info { font-size: 0.8rem; line-height: 1.4; flex: 1; }
-.doc-titulo { text-align: right; font-weight: bold; font-size: 1.1rem; }
-.doc-titulo span { font-size: 0.85rem; font-weight: normal; }
+/* Folha Geral */
+.folha { background: #fff; padding: 30px 35px; border: 1px solid #ddd; margin-bottom: 25px; }
 
-.box-cliente, .box-obs { border: 1px solid #999; padding: 10px; font-size: 0.88rem; line-height: 1.5; margin-bottom: 15px; }
-.tabela-itens { width: 100%; border-collapse: collapse; margin-bottom: 15px; font-size: 0.88rem; }
-.tabela-itens th, .tabela-itens td { border: 1px solid #999; padding: 8px; }
-.tabela-itens th { background: #eee; text-align: left; }
+/* ESTÉTICA EXATA DO PEDIDO DE VENDA */
+.ped-top-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+.ped-logo { max-height: 75px; }
+.ped-empresa { text-align: right; font-size: 0.78rem; line-height: 1.45; color: #222; }
+.ped-empresa-nome { font-size: 1.05rem; font-weight: bold; color: #000; margin-bottom: 2px; }
 
-/* Estilo Boleto */
+.ped-divider { border: none; border-top: 1px solid #d0d0d0; margin: 12px 0 16px; }
+
+.ped-title-row { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 18px; }
+.ped-main-title { font-size: 1.35rem; font-weight: bold; letter-spacing: 0.3px; color: #000; }
+.ped-number { font-size: 0.88rem; font-weight: bold; color: #222; margin-top: 3px; }
+.ped-meta-right { text-align: right; }
+.ped-meta-label { font-size: 0.68rem; color: #666; text-transform: uppercase; letter-spacing: 0.4px; }
+.ped-meta-val { font-size: 0.88rem; font-weight: bold; color: #000; }
+
+.ped-card { border: 1px solid #d8d8d8; border-radius: 8px; padding: 12px 15px; margin-bottom: 14px; font-size: 0.86rem; }
+.ped-card-header { font-size: 0.75rem; font-weight: bold; color: #222; text-transform: uppercase; margin-bottom: 8px; letter-spacing: 0.3px; }
+.ped-lbl { display: block; font-size: 0.66rem; color: #666; text-transform: uppercase; margin-bottom: 2px; }
+.ped-grid-3 { display: flex; gap: 15px; flex-wrap: wrap; }
+.ped-grid-2 { display: flex; gap: 25px; flex-wrap: wrap; margin-bottom: 12px; }
+
+.ped-table { width: 100%; border-collapse: collapse; margin-top: 18px; margin-bottom: 12px; font-size: 0.86rem; }
+.ped-table th { border-bottom: 1px solid #ccc; padding: 8px 4px; font-size: 0.7rem; color: #555; text-transform: uppercase; text-align: left; }
+.ped-table td { border-bottom: 1px solid #e5e5e5; padding: 11px 4px; vertical-align: middle; }
+.ped-sku { display: block; font-size: 0.72rem; color: #666; margin-top: 2px; }
+
+.ped-total-box { text-align: right; margin-top: 8px; margin-bottom: 20px; }
+.ped-total-valor { font-size: 1.25rem; font-weight: bold; color: #000; }
+
+.ped-pag-card { display: flex; justify-content: space-between; align-items: center; gap: 15px; }
+.ped-pag-info { flex: 1; }
+.ped-banco-info { font-size: 0.82rem; line-height: 1.45; color: #111; }
+.ped-pag-qr { text-align: right; }
+
+.ped-footer { margin-top: 45px; text-align: center; }
+.ped-assinatura { max-width: 280px; margin: 0 auto 22px; }
+.ped-linha-ass { border-top: 1px solid #555; margin-bottom: 5px; }
+.ped-assinatura span { font-size: 0.72rem; color: #444; }
+.ped-aviso-fiscal { font-size: 0.76rem; font-weight: bold; color: #000; letter-spacing: 0.3px; }
+
+/* ESTILO DO BOLETO PIX */
 .boleto-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #000; padding-bottom: 8px; margin-bottom: 10px; }
 .boleto-banco { display: flex; align-items: center; gap: 10px; font-size: 1.1rem; }
 .boleto-logo { max-height: 45px; }
@@ -62,11 +92,11 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #ccc; bo
 .pix-texto { flex: 1; font-size: 0.85rem; word-break: break-all; }
 .codigo-copia { background: #f4f4f4; padding: 8px; border: 1px solid #ccc; font-family: monospace; font-size: 0.78rem; margin-top: 5px; }
 
-/* Regras de Impressão / Salvar PDF */
+/* Impressão / Salvar PDF */
 @media print {
   body { background: #fff; padding: 0; }
   .no-print { display: none !important; }
-  .folha { border: none; padding: 0; margin: 0; box-shadow: none; }
+  .folha { border: none; padding: 10px 15px; margin: 0; }
   .page-break { page-break-before: always; }
   .oculto-impressao { display: none !important; }
 }
