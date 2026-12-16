@@ -1,7 +1,7 @@
 let clientes = [];
 let itensPedido = [];
 
-// Inicializa datas padrão (Hoje e Vencimento + 3 dias)
+// Inicializa datas padrão (Hoje e Vencimento + 3 dias) e gera Pix inicial
 window.onload = function() {
   const hoje = new Date();
   const venc = new Date();
@@ -10,7 +10,7 @@ window.onload = function() {
   document.getElementById('pedData').innerText = hoje.toLocaleDateString('pt-BR');
   document.getElementById('outBolDataDoc').innerText = hoje.toLocaleDateString('pt-BR');
   document.getElementById('dataVencimento').value = venc.toISOString().split('T')[0];
-  atualizarDocumentos();
+  gerarPixAutomatico();
 };
 
 // 1. Leitura do CSV de Clientes
@@ -108,13 +108,11 @@ function renderizarItens() {
     itensPedido.forEach((item, idx) => {
       total += item.subtotal;
 
-      // Lista no painel de controle
       const li = document.createElement('li');
       li.innerHTML = `<span>${item.qtd}x ${item.desc} - <strong>R$ ${item.subtotal.toFixed(2).replace('.', ',')}</strong></span>
                       <button type="button" class="btn-rem" onclick="removerItem(${idx})">X</button>`;
       ul.appendChild(li);
 
-      // Tabela no documento de Pedido
       const tr = document.createElement('tr');
       tr.innerHTML = `<td>${item.desc}</td>
                       <td style="text-align:center;">${item.qtd}</td>
@@ -125,15 +123,67 @@ function renderizarItens() {
   }
 
   document.getElementById('outPedTotal').innerText = formatarMoeda(total);
+  document.getElementById('valorCobranca').value = total > 0 ? total.toFixed(2) : '';
+  gerarPixAutomatico();
+}
 
-  // Atualiza automaticamente o valor da cobrança se não houver um Pix com valor fixo colado
-  if (total > 0) {
-    document.getElementById('valorCobranca').value = total.toFixed(2);
+// 3. Gerador Oficial de Payload Pix (EMV BR Code + CRC16)
+function formatarCampoEMV(id, valor) {
+  const len = valor.length.toString().padStart(2, '0');
+  return `${id}${len}${valor}`;
+}
+
+function calcularCRC16(payload) {
+  let crc = 0xFFFF;
+  for (let i = 0; i < payload.length; i++) {
+    crc ^= payload.charCodeAt(i) << 8;
+    for (let j = 0; j < 8; j++) {
+      if ((crc & 0x8000) !== 0) {
+        crc = (crc << 1) ^ 0x1021;
+      } else {
+        crc <<= 1;
+      }
+    }
+  }
+  return (crc & 0xFFFF).toString(16).toUpperCase().padStart(4, '0');
+}
+
+function montarPayloadPix(chave, nomeRecebedor, cidade, valor, txid = 'GOSTINHO') {
+  const gui = formatarCampoEMV('00', 'br.gov.bcb.pix');
+  const key = formatarCampoEMV('01', chave.trim());
+  const merchantAccount = formatarCampoEMV('26', gui + key);
+
+  let payload = '';
+  payload += formatarCampoEMV('00', '01'); // Payload Format Indicator
+  payload += merchantAccount;              // Merchant Account Info
+  payload += formatarCampoEMV('52', '0000'); // Merchant Category Code
+  payload += formatarCampoEMV('53', '986');  // Moeda BRL (986)
+
+  if (valor && valor > 0) {
+    payload += formatarCampoEMV('54', valor.toFixed(2)); // Valor exato da venda
+  }
+
+  payload += formatarCampoEMV('58', 'BR');
+  payload += formatarCampoEMV('59', nomeRecebedor.substring(0, 25));
+  payload += formatarCampoEMV('60', cidade.substring(0, 15));
+  payload += formatarCampoEMV('62', formatarCampoEMV('05', txid));
+  payload += '6304'; // ID do CRC16
+
+  return payload + calcularCRC16(payload);
+}
+
+function gerarPixAutomatico() {
+  const chave = document.getElementById('pixChave').value.trim();
+  const valor = parseFloat(document.getElementById('valorCobranca').value) || 0;
+
+  if (chave) {
+    const brCode = montarPayloadPix(chave, 'GOSTINHO DE MINAS RN', 'PARNAMIRIM', valor);
+    document.getElementById('pixCopiaCola').value = brCode;
   }
   atualizarDocumentos();
 }
 
-// 3. Extração Automática do Valor do Código Pix (Padrão EMV BR Code)
+// Caso você cole um código Pix pronto vindo de outro banco
 function extrairValorPix(payload) {
   let i = 0;
   while (i < payload.length - 4) {
@@ -141,15 +191,13 @@ function extrairValorPix(payload) {
     const len = parseInt(payload.substring(i + 2, i + 4), 10);
     if (isNaN(len)) break;
     const val = payload.substring(i + 4, i + 4 + len);
-    if (id === '54') {
-      return parseFloat(val);
-    }
+    if (id === '54') return parseFloat(val);
     i += 4 + len;
   }
   return null;
 }
 
-function processarPix() {
+function processarPixManual() {
   const codigo = document.getElementById('pixCopiaCola').value.trim();
   if (codigo) {
     const valorExtraido = extrairValorPix(codigo);
@@ -195,7 +243,7 @@ function atualizarDocumentos() {
   }
 
   // Gera QR Code Pix
-  document.getElementById('outBolPixCodigo').innerText = pixCodigo || 'Aguardando código Pix...';
+  document.getElementById('outBolPixCodigo').innerText = pixCodigo || 'Aguardando valor ou código Pix...';
   if (pixCodigo) {
     new QRious({
       element: document.getElementById('qrCanvas'),

@@ -67,20 +67,24 @@
 
     <!-- 4. Dados da Cobrança Pix -->
     <h3>Dados da Cobrança Pix</h3>
-    <div class="group">
-      <label>Colar Código Pix Copia e Cola (Extrai o valor automaticamente)</label>
-      <textarea id="pixCopiaCola" rows="2" placeholder="Cole aqui o código Pix gerado no app do banco..." oninput="processarPix()"></textarea>
-    </div>
-
     <div class="row">
       <div class="group">
+        <label>Chave Pix Recebedora</label>
+        <input type="text" id="pixChave" value="+5584994511294" oninput="gerarPixAutomatico()">
+      </div>
+      <div class="group">
         <label>Valor da Cobrança (R$)</label>
-        <input type="number" id="valorCobranca" step="0.01" placeholder="0.00" oninput="atualizarDocumentos()">
+        <input type="number" id="valorCobranca" step="0.01" placeholder="0.00" oninput="gerarPixAutomatico()">
       </div>
       <div class="group">
         <label>Vencimento</label>
         <input type="date" id="dataVencimento" onchange="atualizarDocumentos()">
       </div>
+    </div>
+
+    <div class="group">
+      <label>Código Pix Copia e Cola (Gerado automaticamente ou cole um pronto)</label>
+      <textarea id="pixCopiaCola" rows="2" placeholder="O código Pix com valor será gerado aqui automaticamente..." oninput="processarPixManual()"></textarea>
     </div>
 
     <div class="group">
@@ -107,7 +111,7 @@
           <strong>Gostinho de Minas RN</strong><br>
           CNPJ: 39.976.611/0005-39<br>
           R. Maria Dolores Costa, 415 - Nova Parnamirim, Parnamirim/RN - CEP 59150-510<br>
-          Tel: (84) 98810-5597 | gostinhodeminasrn@gmail.com
+          Tel: (84) 99184-0896 | gostinhodeminasrn@gmail.com
         </div>
         <div class="doc-titulo">
           PEDIDO DE VENDA<br>
@@ -205,7 +209,7 @@
         </div>
         <div class="pix-texto">
           <strong>Pix Copia e Cola:</strong>
-          <div id="outBolPixCodigo" class="codigo-copia">Aguardando código Pix...</div>
+          <div id="outBolPixCodigo" class="codigo-copia">Aguardando valor ou código Pix...</div>
         </div>
       </div>
     </div>
