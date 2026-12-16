@@ -13,7 +13,7 @@ window.onload = function() {
   gerarPixAutomatico();
 };
 
-// 1. Leitura do CSV de Clientes
+// 1. Leitura do CSV de Clientes (Ajustado para o formato gmrn-relatorio-clientes)
 document.getElementById('csvInput').addEventListener('change', function(e) {
   const file = e.target.files[0];
   if (!file) return;
@@ -21,17 +21,44 @@ document.getElementById('csvInput').addEventListener('change', function(e) {
   const reader = new FileReader();
   reader.onload = function(event) {
     const linhas = event.target.result.split(/\r?\n/);
+    if (linhas.length < 2) return;
+
+    const sep = linhas[0].includes(';') ? ';' : ',';
+    const cabecalho = linhas[0].split(sep).map(h =>
+      h.replace(/^"|"$/g, '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    );
+
+    // Localiza automaticamente a posição de cada coluna pelo cabeçalho
+    let idxNome = cabecalho.findIndex(h => h.includes('nome') || h.includes('cliente') || h.includes('razao'));
+    let idxDoc  = cabecalho.findIndex(h => h.includes('cpf') || h.includes('cnpj') || h.includes('doc'));
+    let idxTel  = cabecalho.findIndex(h => h.includes('tel') || h.includes('cel') || h.includes('fone') || h.includes('whats'));
+    let idxEnd  = cabecalho.findIndex(h => h.includes('end') || h.includes('logradouro') || h.includes('rua'));
+    let idxBairro = cabecalho.findIndex(h => h.includes('bairro'));
+    let idxCidade = cabecalho.findIndex(h => h.includes('cidade') || h.includes('municipio'));
+
+    // Fallback caso o cabeçalho tenha nomes diferentes (padrão visto na imagem: 0=Cód, 1=Nome, 2=CNPJ, 3=Tel)
+    if (idxNome === -1) idxNome = 1;
+    if (idxDoc === -1) idxDoc = 2;
+    if (idxTel === -1) idxTel = 3;
+
     clientes = [];
     for (let i = 1; i < linhas.length; i++) {
       if (!linhas[i].trim()) continue;
-      const sep = linhas[i].includes(';') ? ';' : ',';
       const cols = linhas[i].split(sep).map(c => c.replace(/^"|"$/g, '').trim());
-      if (cols[0]) {
+      const nome = cols[idxNome] || '';
+
+      if (nome) {
+        // Monta endereço completo combinando Endereço + Bairro + Cidade, se existirem na planilha
+        let partesEnd = [];
+        if (idxEnd !== -1 && cols[idxEnd]) partesEnd.push(cols[idxEnd]);
+        if (idxBairro !== -1 && cols[idxBairro]) partesEnd.push(cols[idxBairro]);
+        if (idxCidade !== -1 && cols[idxCidade]) partesEnd.push(cols[idxCidade]);
+
         clientes.push({
-          nome: cols[0] || '',
-          doc: cols[1] || '',
-          end: cols[2] || '',
-          tel: cols[3] || ''
+          nome: nome,
+          doc: (idxDoc !== -1 ? cols[idxDoc] : '') || '',
+          tel: (idxTel !== -1 ? cols[idxTel] : '') || '',
+          end: partesEnd.join(' - ')
         });
       }
     }
@@ -46,7 +73,7 @@ function popularSelectClientes(lista) {
   lista.forEach((cli, index) => {
     const opt = document.createElement('option');
     opt.value = index;
-    opt.textContent = cli.nome + (cli.doc ? ` (${cli.doc})` : '');
+    opt.textContent = cli.nome;
     select.appendChild(opt);
   });
 }
@@ -59,7 +86,7 @@ function filtrarClientes() {
 
 function selecionarCliente() {
   const select = document.getElementById('clientSelect');
-  const nomeSelecionado = select.options[select.selectedIndex]?.text.split(' (')[0];
+  const nomeSelecionado = select.options[select.selectedIndex]?.text;
   const cli = clientes.find(c => c.nome === nomeSelecionado);
   if (!cli) return;
 
@@ -69,6 +96,7 @@ function selecionarCliente() {
   document.getElementById('cliTel').value = cli.tel;
   atualizarDocumentos();
 }
+
 
 // 2. Gerenciamento de Itens do Pedido
 function adicionarItem() {
